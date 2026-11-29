@@ -23,14 +23,12 @@ class SiswaHomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final activeDrivers = appState.instructors.where((i) => i.isOnline).toList()
       ..sort((a, b) => a.distanceKm.compareTo(b.distanceKm));
-    final completedModules = appState.modules.where((m) => m.completed).length;
 
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Matte CIJ Red Hero Banner (Solid Doff, No Gradient)
           Container(
             margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
             padding: const EdgeInsets.all(20),
@@ -77,7 +75,7 @@ class SiswaHomeScreen extends StatelessWidget {
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: const Text(
-                        'LPK Resmi',
+                        'Indotech Drive',
                         style: TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w700),
                       ),
                     ),
@@ -90,7 +88,7 @@ class SiswaHomeScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 const Text(
-                  'Pesan Instruktur Mengemudi\nTerdekat di Sekitar Anda',
+                  'Belajar Mengemudi di Dekat Anda',
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 20,
@@ -98,9 +96,9 @@ class SiswaHomeScreen extends StatelessWidget {
                     height: 1.25,
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
                 Text(
-                  '${activeDrivers.length} instruktur bersertifikat rem ganda tersedia dalam radius 3-10 km.',
+                  '${activeDrivers.length} instruktur terdekat siap jemput ke lokasi.',
                   style: TextStyle(color: Colors.white.withValues(alpha: 0.88), fontSize: 12, height: 1.4),
                 ),
                 const SizedBox(height: 16),
@@ -118,7 +116,7 @@ class SiswaHomeScreen extends StatelessWidget {
                     ),
                     icon: const Icon(Icons.radar_rounded, size: 18),
                     label: const Text(
-                      'Cari Instruktur Terdekat',
+                      'Cari Instruktur',
                       style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
                     ),
                   ),
@@ -127,54 +125,59 @@ class SiswaHomeScreen extends StatelessWidget {
             ),
           ),
 
-          const SectionHeader(title: 'Tahapan Pelatihan'),
-          SizedBox(
-            height: 74,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+          const SectionHeader(title: 'Layanan'),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
               children: [
-                _flowChip('Lokasi', 'Radius 3-10 km', Icons.radar_rounded, false, onOpenSearch),
-                _flowChip('Booking', '${appState.orders.length} Order', Icons.calendar_today_rounded, appState.orders.isNotEmpty, onOpenSchedule),
-                _flowChip('Latihan', '$completedModules/5 Modul', Icons.directions_car_rounded, completedModules > 0, onOpenSchedule),
-                _flowChip('Sertifikat', completedModules > 0 ? 'Nilai ${appState.studentAvgScore.toStringAsFixed(0)}' : 'Belum ada nilai', Icons.workspace_premium_rounded, appState.studentCertApproved, onOpenReport),
-                _flowChip('Proses SIM A', 'Satpas Banyumas', Icons.badge_rounded, false, onOpenReport),
+                _serviceMenu(
+                  icon: Icons.directions_car_rounded,
+                  label: 'Belajar Setir',
+                  onTap: onOpenSearch,
+                ),
+                const SizedBox(width: 8),
+                _serviceMenu(
+                  icon: Icons.local_taxi_rounded,
+                  label: 'Antar-Jemput',
+                  onTap: () => _openRideSheet(context, activeDrivers),
+                ),
+                const SizedBox(width: 8),
+                _serviceMenu(
+                  icon: Icons.groups_rounded,
+                  label: 'Pelatihan Tim',
+                  onTap: () => _openCorporateSheet(context),
+                ),
+                const SizedBox(width: 8),
+                _serviceMenu(
+                  icon: Icons.badge_rounded,
+                  label: 'Program SIM',
+                  onTap: onOpenReport,
+                ),
               ],
             ),
           ),
 
-          // Instruktur Terdekat Aktif
           SectionHeader(
-            title: 'Instruktur Terdekat Aktif',
-            actionLabel: 'Buka Radar',
+            title: 'Instruktur Terdekat',
+            actionLabel: 'Lihat Radar',
             onAction: onOpenSearch,
           ),
           if (activeDrivers.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16),
               child: GlassCard(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  children: [
-                    const Icon(Icons.radar_rounded, color: AppColors.primary, size: 36),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Belum Ada Mitra Instruktur Aktif',
-                      style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w800, fontSize: 14),
-                    ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'Mitra driver yang sudah lulus KYC & uji rem ganda dari Admin LPK akan otomatis muncul di sini.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: AppColors.textSecondary, fontSize: 11.5, height: 1.4),
-                    ),
-                  ],
+                padding: EdgeInsets.all(18),
+                child: Center(
+                  child: Text(
+                    'Belum ada instruktur tersedia di area ini.',
+                    style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+                  ),
                 ),
               ),
             )
           else
             SizedBox(
-              height: 205,
+              height: 184,
               child: ListView.builder(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -184,16 +187,16 @@ class SiswaHomeScreen extends StatelessWidget {
                   return GestureDetector(
                     onTap: () => onBook(inst),
                     child: Container(
-                      width: 222,
+                      width: 214,
                       margin: const EdgeInsets.only(right: 12, top: 2, bottom: 6),
                       padding: const EdgeInsets.all(14),
-                      decoration: AppTheme.glassCard(radius: 20),
+                      decoration: AppTheme.glassCard(radius: 16),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Row(
                             children: [
-                              AvatarInitial(initial: inst.initial, size: 40, online: inst.isOnline),
+                              AvatarInitial(initial: inst.initial, size: 38, online: inst.isOnline),
                               const SizedBox(width: 10),
                               Expanded(
                                 child: Column(
@@ -205,19 +208,13 @@ class SiswaHomeScreen extends StatelessWidget {
                                       overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.textPrimary, fontSize: 13),
                                     ),
-                                    Row(
-                                      children: [
-                                        const Icon(Icons.star_rounded, color: AppColors.amber, size: 13),
-                                        const SizedBox(width: 2),
-                                        Expanded(
-                                          child: Text(
-                                            '${inst.rating} (${inst.reviews})',
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(color: AppColors.textSecondary, fontSize: 11),
-                                          ),
-                                        ),
-                                      ],
+                                    Text(
+                                      inst.instructorCode.isNotEmpty
+                                          ? '${inst.tier.label} - ${inst.instructorCode}'
+                                          : inst.tier.label,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(color: AppColors.amber, fontSize: 10.5, fontWeight: FontWeight.w700),
                                     ),
                                   ],
                                 ),
@@ -226,53 +223,38 @@ class SiswaHomeScreen extends StatelessWidget {
                           ),
                           const SizedBox(height: 10),
                           Text(
-                            inst.originDriver,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(color: AppColors.primary, fontSize: 10, fontWeight: FontWeight.w700),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
                             '${inst.carModel} (${inst.plateNumber})',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(color: AppColors.textSecondary, fontSize: 11),
+                            style: const TextStyle(color: AppColors.textSecondary, fontSize: 11.5),
                           ),
-                          const Spacer(),
+                          const SizedBox(height: 3),
                           Row(
                             children: [
-                              const Icon(Icons.near_me_rounded, color: AppColors.emerald, size: 13),
-                              const SizedBox(width: 4),
-                              Expanded(
-                                child: Text(
-                                  '${inst.distanceKm} km • ${inst.etaMinutes} mnt',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(color: AppColors.emerald, fontSize: 11, fontWeight: FontWeight.w700),
-                                ),
+                              const Icon(Icons.star_rounded, color: AppColors.amber, size: 13),
+                              const SizedBox(width: 3),
+                              Text('${inst.rating}', style: const TextStyle(color: AppColors.textPrimary, fontSize: 11, fontWeight: FontWeight.w700)),
+                              const SizedBox(width: 10),
+                              Text(
+                                '${inst.distanceKm} km',
+                                style: const TextStyle(color: AppColors.emerald, fontSize: 11, fontWeight: FontWeight.w700),
                               ),
                             ],
                           ),
-                          const SizedBox(height: 6),
+                          const Spacer(),
                           Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Icon(Icons.verified_user_rounded, color: AppColors.emerald, size: 12),
-                              const SizedBox(width: 4),
-                              const Expanded(
-                                child: Text(
-                                  'Rem Ganda LPK',
-                                  style: TextStyle(color: AppColors.textMuted, fontSize: 10),
-                                ),
-                              ),
+                              const Text('Rem Ganda', style: TextStyle(color: AppColors.textMuted, fontSize: 10.5)),
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                                 decoration: BoxDecoration(
-                                  color: AppColors.primary.withValues(alpha: 0.12),
+                                  color: AppColors.primary,
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: const Text(
-                                  'Booking',
-                                  style: TextStyle(color: AppColors.primary, fontSize: 10, fontWeight: FontWeight.w800),
+                                  'Pesan',
+                                  style: TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w700),
                                 ),
                               ),
                             ],
@@ -285,8 +267,7 @@ class SiswaHomeScreen extends StatelessWidget {
               ),
             ),
 
-          // Paket Pelatihan
-          const SectionHeader(title: 'Paket Kursus & Pendampingan SIM'),
+          const SectionHeader(title: 'Pilihan Paket'),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Column(
@@ -294,86 +275,53 @@ class SiswaHomeScreen extends StatelessWidget {
                 return GlassCard(
                   highlight: pkg.isPopular,
                   margin: const EdgeInsets.only(bottom: 10),
-                  padding: const EdgeInsets.all(15),
+                  padding: const EdgeInsets.all(14),
                   onTap: () {
                     if (activeDrivers.isEmpty) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Belum ada mitra instruktur aktif untuk paket ini. Cek Radar GPS secara berkala.'),
-                          backgroundColor: AppColors.primary,
-                        ),
-                      );
+                      onOpenSearch();
                       return;
                     }
                     onBook(activeDrivers.first, pkg);
                   },
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  child: Row(
                     children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Wrap(
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              spacing: 6,
+                              runSpacing: 4,
                               children: [
-                                Wrap(
-                                  crossAxisAlignment: WrapCrossAlignment.center,
-                                  spacing: 8,
-                                  runSpacing: 4,
-                                  children: [
-                                    Text(
-                                      pkg.name,
-                                      style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.textPrimary, fontSize: 15),
-                                    ),
-                                    if (pkg.isPopular)
-                                      const StatusPill(label: 'Best Seller', color: AppColors.amber),
-                                  ],
-                                ),
-                                const SizedBox(height: 3),
                                 Text(
-                                  pkg.description,
-                                  style: const TextStyle(color: AppColors.textSecondary, fontSize: 11),
+                                  pkg.name,
+                                  style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.textPrimary, fontSize: 14.5),
                                 ),
+                                Text(
+                                  pkg.durationLabel,
+                                  style: const TextStyle(color: AppColors.textMuted, fontSize: 11.5, fontWeight: FontWeight.w600),
+                                ),
+                                if (pkg.isPopular)
+                                  const StatusPill(label: 'Populer', color: AppColors.amber),
                               ],
                             ),
-                          ),
-                          const SizedBox(width: 8),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Text(
-                                formatRupiah(pkg.price),
-                                style: const TextStyle(
-                                  color: AppColors.primary,
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 15,
-                                ),
-                              ),
-                              Text(
-                                '${pkg.sessions}x pertemuan',
-                                style: const TextStyle(color: AppColors.textMuted, fontSize: 10),
-                              ),
-                            ],
-                          ),
-                        ],
+                            const SizedBox(height: 3),
+                            Text(
+                              pkg.description,
+                              style: const TextStyle(color: AppColors.textSecondary, fontSize: 11.5),
+                            ),
+                          ],
+                        ),
                       ),
-                      const SizedBox(height: 10),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: pkg.features.take(3).map((f) {
-                          return Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: AppColors.backgroundAlt,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              f,
-                              style: const TextStyle(color: AppColors.textSecondary, fontSize: 10.5, fontWeight: FontWeight.w600),
-                            ),
-                          );
-                        }).toList(),
+                      const SizedBox(width: 10),
+                      Text(
+                        formatRupiah(pkg.price),
+                        style: const TextStyle(
+                          color: AppColors.primary,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 14,
+                        ),
                       ),
                     ],
                   ),
@@ -388,43 +336,204 @@ class SiswaHomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _flowChip(String title, String sub, IconData icon, bool done, VoidCallback onTap) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 136,
-        margin: const EdgeInsets.only(right: 10),
-        padding: const EdgeInsets.all(11),
-        decoration: AppTheme.glassCard(
-          radius: 16,
-          borderColor: done ? AppColors.emerald.withValues(alpha: 0.4) : Colors.white,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Row(
-              children: [
-                Icon(icon, size: 15, color: done ? AppColors.emerald : AppColors.primary),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: AppColors.textPrimary, fontSize: 11, fontWeight: FontWeight.w800),
-                  ),
+  Widget _serviceMenu({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return Expanded(
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+          decoration: AppTheme.glassCard(radius: 14),
+          child: Column(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(10),
                 ),
-              ],
+                child: Icon(icon, color: AppColors.primary, size: 19),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _openRideSheet(BuildContext context, List<Instructor> activeDrivers) {
+    if (activeDrivers.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Belum ada driver aktif di area Anda.'),
+          backgroundColor: AppColors.primary,
+        ),
+      );
+      return;
+    }
+
+    final pickupCtrl = TextEditingController(
+      text: appState.studentAddress.isNotEmpty ? appState.studentAddress : appState.studentLocation,
+    );
+    final destCtrl = TextEditingController();
+    Instructor selected = activeDrivers.first;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => SafeArea(
+          top: false,
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(20, 18, 20, MediaQuery.of(ctx).viewInsets.bottom + 20),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Antar-Jemput', style: TextStyle(color: AppColors.textPrimary, fontSize: 16, fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 4),
+                  Text('Driver: ${selected.name} (${selected.carModel})', style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: pickupCtrl,
+                    decoration: const InputDecoration(labelText: 'Lokasi Jemput'),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: destCtrl,
+                    decoration: const InputDecoration(labelText: 'Tujuan'),
+                  ),
+                  const SizedBox(height: 12),
+                  const InfoRow(icon: Icons.payments_outlined, label: 'Estimasi Tarif', value: 'Rp 35.000'),
+                  const SizedBox(height: 14),
+                  NeonButton(
+                    label: 'Pesan Antar-Jemput',
+                    width: double.infinity,
+                    onPressed: () {
+                      final dest = destCtrl.text.trim();
+                      if (dest.isEmpty) return;
+                      appState.createBooking(
+                        instructor: selected,
+                        package: appState.packages.first,
+                        date: DateTime.now(),
+                        timeSlot: 'Sekarang',
+                        transmission: selected.transmissions.first,
+                        pickupAddress: pickupCtrl.text.trim().isEmpty ? appState.studentLocation : pickupCtrl.text.trim(),
+                        serviceCategory: ServiceCategory.rideTransfer,
+                        destinationAddress: dest,
+                        customTotalPrice: 35000,
+                      );
+                      Navigator.pop(ctx);
+                      onOpenSchedule();
+                    },
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 4),
-            Text(
-              sub,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: AppColors.textMuted, fontSize: 10),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _openCorporateSheet(BuildContext context) {
+    final companyCtrl = TextEditingController();
+    final phoneCtrl = TextEditingController(text: appState.userPhone);
+    final countCtrl = TextEditingController(text: '20');
+    String program = 'Safety Driving';
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => SafeArea(
+          top: false,
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(20, 18, 20, MediaQuery.of(ctx).viewInsets.bottom + 20),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Pelatihan Driver Perusahaan', style: TextStyle(color: AppColors.textPrimary, fontSize: 16, fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: companyCtrl,
+                    decoration: const InputDecoration(labelText: 'Nama Perusahaan / Instansi'),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: countCtrl,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(labelText: 'Jumlah Driver'),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: phoneCtrl,
+                    keyboardType: TextInputType.phone,
+                    decoration: const InputDecoration(labelText: 'Nomor Kontak'),
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    children: ['Safety Driving', 'Driver Logistik'].map((p) {
+                      return ChoiceChip(
+                        label: Text(p),
+                        selected: program == p,
+                        selectedColor: AppColors.primary.withValues(alpha: 0.16),
+                        onSelected: (_) => setModalState(() => program = p),
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 14),
+                  NeonButton(
+                    label: 'Kirim Pengajuan',
+                    width: double.infinity,
+                    onPressed: () {
+                      final company = companyCtrl.text.trim();
+                      if (company.isEmpty) return;
+                      final count = int.tryParse(countCtrl.text.trim()) ?? 20;
+                      appState.submitCorporateTraining(
+                        companyName: company,
+                        contactPhone: phoneCtrl.text.trim().isEmpty ? '-' : phoneCtrl.text.trim(),
+                        driverCount: count,
+                        programName: program,
+                        dateLabel: 'Sesuai jadwal LPK',
+                      );
+                      Navigator.pop(ctx);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Pengajuan pelatihan tim dikirim ke LPK.'),
+                          backgroundColor: AppColors.emerald,
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ),
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -469,7 +578,7 @@ class SiswaHomeScreen extends StatelessWidget {
                       color: selected ? AppColors.primary : AppColors.textMuted,
                     ),
                     title: Text(area.name, style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w700)),
-                    subtitle: Text('${area.activeDrivers} mitra driver aktif', style: const TextStyle(color: AppColors.textMuted, fontSize: 11)),
+                    subtitle: Text('${area.activeDrivers} mitra aktif', style: const TextStyle(color: AppColors.textMuted, fontSize: 11)),
                     trailing: selected ? const Icon(Icons.check_circle_rounded, color: AppColors.emerald) : null,
                     onTap: () {
                       appState.setStudentLocation(area.name);

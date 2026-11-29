@@ -36,22 +36,54 @@ class _MitraProfileScreenState extends State<MitraProfileScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Jenjang Instruktur',
+                        style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w800, fontSize: 14),
+                      ),
+                    ),
+                    StatusPill(label: app.mitraTier.label, color: AppColors.amber),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                InfoRow(icon: Icons.badge_outlined, label: 'ID Instruktur', value: app.mitraInstructorCode.isNotEmpty ? app.mitraInstructorCode : 'Menunggu LPK'),
+                InfoRow(icon: Icons.workspace_premium_outlined, label: 'Status', value: app.mitraTier.roleTitle),
+                InfoRow(icon: Icons.rule_rounded, label: 'Ketentuan', value: app.mitraTier.requirement),
+                const SizedBox(height: 10),
+                NeonButton(
+                  label: 'Lihat SOP Mengajar LPK',
+                  outlined: true,
+                  width: double.infinity,
+                  onPressed: () => _openSopDialog(context),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+
+          GlassCard(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 const Row(
                   children: [
                     Icon(Icons.verified_user_rounded, color: AppColors.emerald, size: 20),
                     SizedBox(width: 8),
-                    Text('Dokumen & Verifikasi Mitra LPK', style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w800, fontSize: 14)),
+                    Text('Dokumen & Verifikasi Mitra', style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w800, fontSize: 14)),
                   ],
                 ),
                 const SizedBox(height: 12),
-                _docRow('Identitas e-KTP & SKCK', 'Belum diunggah'),
-                _docRow('SIM A Umum / SIM B1 Aktif', 'Menunggu verifikasi'),
-                _docRow('STNK & Armada (${app.mitraCarInfo})', 'Menunggu verifikasi'),
-                _docRow('Braket Pedal Rem Ganda Standar LPK', 'Wajib Uji Safety LPK'),
-                _docRow('Sertifikasi Mengajar (TOT Instruktur)', 'LPK Citra Indotech Jaya'),
+                _docRow('Identitas e-KTP & SKCK', 'Wajib verifikasi'),
+                _docRow('SIM A Aktif', 'Wajib aktif'),
+                _docRow('STNK & Kendaraan (${app.mitraCarInfo})', 'Dicek admin'),
+                _docRow('Pedal Rem Ganda', 'Standar LPK'),
+                _docRow('Pelatihan Mengajar LPK', 'Syarat level Silver'),
                 const SizedBox(height: 12),
                 NeonButton(
-                  label: 'Daftar / Ajukan Mitra Driver Baru (KYC)',
+                  label: 'Ajukan Verifikasi Mitra',
                   icon: Icons.upload_file_rounded,
                   outlined: true,
                   color: AppColors.emerald,
@@ -194,6 +226,37 @@ class _MitraProfileScreenState extends State<MitraProfileScreen> {
           const SizedBox(width: 8),
           Expanded(child: Text(title, style: const TextStyle(color: AppColors.textSecondary, fontSize: 12))),
           Text(status, style: const TextStyle(color: AppColors.emerald, fontSize: 11, fontWeight: FontWeight.w700)),
+        ],
+      ),
+    );
+  }
+
+  void _openSopDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: const Text('SOP Mengajar & Jenjang LPK', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+        content: const SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('1. Bronze (Calon Instruktur): Driver aktif dengan SIM A dan kendaraan terpasang rem ganda.', style: TextStyle(fontSize: 12, height: 1.4)),
+              SizedBox(height: 6),
+              Text('2. Silver (Instruktur): Lulus pelatihan mengajar dan safety driving LPK Indotech.', style: TextStyle(fontSize: 12, height: 1.4)),
+              SizedBox(height: 6),
+              Text('3. Gold (Instruktur Senior): Pengalaman mengajar dan penilaian tinggi dari siswa.', style: TextStyle(fontSize: 12, height: 1.4)),
+              SizedBox(height: 10),
+              Text('Ketentuan Sesi:', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5)),
+              SizedBox(height: 4),
+              Text('- Periksa fungsi rem ganda dan kondisi mobil sebelum menjemput siswa.', style: TextStyle(fontSize: 11.5, height: 1.4)),
+              Text('- Isi nilai evaluasi setelah sesi selesai agar siswa mendapat rapor dan sertifikat.', style: TextStyle(fontSize: 11.5, height: 1.4)),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Tutup')),
         ],
       ),
     );

@@ -40,10 +40,16 @@ class _BookingSheetState extends State<BookingSheet> {
   @override
   void initState() {
     super.initState();
-    _selectedPkg = widget.initialPackage ?? widget.appState.packages[1];
+    _selectedPkg = widget.initialPackage ??
+        widget.appState.packages.firstWhere(
+          (p) => p.isPopular,
+          orElse: () => widget.appState.packages.first,
+        );
     _selectedTransmisi = widget.instructor.transmissions.first;
     _addressCtrl = TextEditingController(
-      text: 'Jl. Kampus Grendeng No. 45, ${widget.appState.studentLocation}',
+      text: widget.appState.studentAddress.isNotEmpty
+          ? widget.appState.studentAddress
+          : widget.appState.studentLocation,
     );
   }
 
@@ -109,7 +115,7 @@ class _BookingSheetState extends State<BookingSheet> {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          '${widget.instructor.carModel} • ${widget.instructor.plateNumber}',
+                          '${widget.instructor.carModel} - ${widget.instructor.plateNumber}',
                           style: const TextStyle(color: AppColors.textSecondary, fontSize: 11),
                         ),
                         const SizedBox(height: 4),
@@ -130,10 +136,9 @@ class _BookingSheetState extends State<BookingSheet> {
                       ],
                     ),
                   ),
-                  const StatusPill(
-                    label: 'Rem Ganda',
-                    color: AppColors.emerald,
-                    icon: Icons.verified_user_rounded,
+                  StatusPill(
+                    label: widget.instructor.tier.label,
+                    color: AppColors.amber,
                   ),
                 ],
               ),
@@ -326,7 +331,7 @@ class _BookingSheetState extends State<BookingSheet> {
                           ],
                         ),
                         const SizedBox(height: 2),
-                        Text('${pkg.sessions}x pertemuan • ${pkg.description}', style: const TextStyle(color: AppColors.textSecondary, fontSize: 11)),
+                        Text('${pkg.durationLabel} (${pkg.sessions}x pertemuan)', style: const TextStyle(color: AppColors.textSecondary, fontSize: 11)),
                       ],
                     ),
                   ),
@@ -490,8 +495,8 @@ class _BookingSheetState extends State<BookingSheet> {
               ),
               const SizedBox(height: 10),
               _splitRow('Mitra Instruktur (${widget.appState.mitraSplitPercent}%)', formatRupiah(mitraAmt), AppColors.emerald),
-              _splitRow('LPK INDOTECH — Kurikulum & Sertifikat (${widget.appState.lpkSplitPercent}%)', formatRupiah(lpkAmt), AppColors.primary),
-              _splitRow('Platform & Asuransi Latihan (${widget.appState.platformSplitPercent}%)', formatRupiah(platformAmt), AppColors.purple),
+              _splitRow('LPK Indotech (${widget.appState.lpkSplitPercent}%)', formatRupiah(lpkAmt), AppColors.primary),
+              _splitRow('Aplikasi & Operasional (${widget.appState.platformSplitPercent}%)', formatRupiah(platformAmt), AppColors.amber),
             ],
           ),
         ),

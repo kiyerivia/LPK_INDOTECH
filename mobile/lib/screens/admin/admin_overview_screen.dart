@@ -113,14 +113,38 @@ class AdminOverviewScreen extends StatelessWidget {
           ),
 
           const SizedBox(height: 16),
-          const Text('Pantauan Jadwal & Order Live', style: TextStyle(color: AppColors.textPrimary, fontSize: 15, fontWeight: FontWeight.w800)),
+          const Text('Target Pilot Tahap 1 (Purwokerto)', style: TextStyle(color: AppColors.textPrimary, fontSize: 15, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 10),
+          GlassCard(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              children: [
+                _splitBar(
+                  'Driver Aktif (Target ${AppState.pilotTargetDrivers})',
+                  '${appState.instructors.length}/${AppState.pilotTargetDrivers}',
+                  appState.instructors.length / AppState.pilotTargetDrivers,
+                  AppColors.emerald,
+                ),
+                const SizedBox(height: 12),
+                _splitBar(
+                  'Siswa Terdaftar (Target ${AppState.pilotTargetStudents})',
+                  '${appState.activeStudentCount}/${AppState.pilotTargetStudents}',
+                  appState.activeStudentCount / AppState.pilotTargetStudents,
+                  AppColors.primary,
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 16),
+          const Text('Pantauan Jadwal & Order', style: TextStyle(color: AppColors.textPrimary, fontSize: 15, fontWeight: FontWeight.w800)),
           const SizedBox(height: 10),
           if (appState.orders.isEmpty)
             const GlassCard(
               padding: EdgeInsets.all(18),
               child: Center(
                 child: Text(
-                  'Belum ada transaksi atau jadwal order masuk. Order dari CIJ Driving akan muncul real-time di sini.',
+                  'Belum ada transaksi atau jadwal masuk.',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: AppColors.textMuted, fontSize: 12),
                 ),

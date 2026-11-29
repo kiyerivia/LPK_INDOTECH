@@ -16,15 +16,17 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
 
-    // 1. CIJ Driving demo login
     await tester.pumpWidget(const UserApp());
     await tester.pumpAndSettle();
     expect(find.text('Gunakan akun demo untuk login'), findsOneWidget);
     await tester.tap(find.text('Gunakan akun demo untuk login'));
     await tester.pumpAndSettle();
     expect(find.text('Halo, Demo'), findsOneWidget);
+    expect(find.text('Belajar Setir'), findsOneWidget);
+    expect(find.text('Antar-Jemput'), findsOneWidget);
+    expect(find.text('Pelatihan Tim'), findsOneWidget);
+    expect(find.text('Program SIM'), findsOneWidget);
 
-    // 2. CIJ Mitra demo login
     await tester.pumpWidget(const MitraApp());
     await tester.pumpAndSettle();
     expect(find.text('Gunakan akun demo untuk login'), findsOneWidget);
@@ -32,7 +34,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Demo Mitra CIJ'), findsOneWidget);
 
-    // 3. CIJ Master demo login
     await tester.pumpWidget(const ConsoleApp());
     await tester.pumpAndSettle();
     expect(find.text('Gunakan akun demo untuk login'), findsOneWidget);
@@ -42,7 +43,7 @@ void main() {
   });
 
   testWidgets(
-    'Full Simulation: Register Driver -> Approve -> Register Siswa -> Book & Pay -> Escrow Lock -> Finish Course -> Bank Withdrawal',
+    'Full Simulation: Register Driver -> Approve Tier & ID -> Register Siswa -> Book Regular Rp125k -> Escrow Lock -> Finish Course -> Bank Withdrawal Rp90k -> Corporate & Complaint',
     (tester) async {
       tester.view.physicalSize = const Size(430, 932);
       tester.view.devicePixelRatio = 1.0;
@@ -92,7 +93,7 @@ void main() {
       expect(sharedState.pendingMitras.first.name, 'Andi Pratama');
 
       // =========================================================================
-      // STEP 2: Admin / Master menyetujui KYC & Rem Ganda driver di CIJ Master
+      // STEP 2: Admin / Master menyetujui KYC, menetapkan level Silver & ID INS-101
       // =========================================================================
       await tester.pumpWidget(ConsoleApp(sharedState: sharedState));
       await tester.pumpAndSettle();
@@ -110,12 +111,13 @@ void main() {
 
       expect(sharedState.instructors.length, 1);
       expect(sharedState.instructors.first.name, 'Andi Pratama');
+      expect(sharedState.instructors.first.tier, InstructorTier.silver);
+      expect(sharedState.instructors.first.instructorCode, 'INS-101');
 
-      // Logout dari Master sebelum lanjut ke CIJ Driving
       sharedState.logout();
 
       // =========================================================================
-      // STEP 3: Siswa mendaftar akun baru & booking driver di CIJ Driving
+      // STEP 3: Siswa mendaftar, memesan paket Regular (Rp 125.000 -> Mitra 72% = Rp 90.000)
       // =========================================================================
       await tester.pumpWidget(UserApp(sharedState: sharedState));
       await tester.pumpAndSettle();
@@ -150,7 +152,6 @@ void main() {
       await tester.tap(find.text('Daftar'));
       await tester.pumpAndSettle();
 
-      // Login sebagai siswa baru
       final siswaLoginFields = find.byType(TextField);
       await tester.enterText(siswaLoginFields.at(0), 'siti.rahma@cij.id');
       await tester.enterText(siswaLoginFields.at(1), 'Siswa@2026');
@@ -160,7 +161,19 @@ void main() {
       expect(find.text('Halo, Siti'), findsOneWidget);
       expect(find.text('Andi Pratama'), findsOneWidget);
 
-      // Buka tab Cari (Radar) dan booking Andi Pratama (Paket Standar SIM A: Rp 1.500.000 -> Mitra 60% = Rp 900.000)
+      // Siswa juga bisa mengajukan pelatihan driver perusahaan (Pelatihan Tim)
+      await tester.tap(find.text('Pelatihan Tim'));
+      await tester.pumpAndSettle();
+      final corpFields = find.byType(TextField);
+      await tester.enterText(corpFields.at(0), 'PT Logistik Banyumas');
+      await tester.tap(find.text('Kirim Pengajuan'));
+      await tester.pumpAndSettle();
+      expect(sharedState.corporateRequests.length, 1);
+      expect(sharedState.corporateRequests.first.driverCount, 20);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+
+      // Buka tab Cari (Radar) dan booking Andi Pratama (default Populer = Regular Rp 125.000)
       await tester.tap(find.text('Cari'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
@@ -172,19 +185,22 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
 
-      // Step 0 -> Step 1 (Pilih Jadwal)
       await tester.ensureVisible(find.text('Pilih Jadwal'));
       await tester.tap(find.text('Pilih Jadwal'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
-      // Step 1 -> Step 2 (Review & Bayar)
       await tester.ensureVisible(find.text('Review & Bayar'));
       await tester.tap(find.text('Review & Bayar'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
-      // Step 2 -> Step 3 (Bayar & Order Mitra)
+      // Pastikan rincian Rp 125.000 -> Rp 90.000 / Rp 20.000 / Rp 15.000 tampil
+      expect(find.text('Rp 125.000'), findsOneWidget);
+      expect(find.text('Rp 90.000'), findsOneWidget);
+      expect(find.text('Rp 20.000'), findsOneWidget);
+      expect(find.text('Rp 15.000'), findsOneWidget);
+
       await tester.ensureVisible(find.text('Bayar & Order Mitra'));
       await tester.tap(find.text('Bayar & Order Mitra'));
       await tester.pump();
@@ -198,14 +214,13 @@ void main() {
       expect(sharedState.orders.length, 1);
       expect(sharedState.orders.first.studentName, 'Siti Rahma');
       expect(sharedState.orders.first.instructorName, 'Andi Pratama');
-      expect(sharedState.orders.first.totalPrice, 1500000);
-      expect(sharedState.orders.first.mitraEarning, 900000);
+      expect(sharedState.orders.first.totalPrice, 125000);
+      expect(sharedState.orders.first.mitraEarning, 90000);
 
-      // Logout dari Siswa untuk masuk ke aplikasi Mitra Driver
       sharedState.logout();
 
       // =========================================================================
-      // STEP 4: Driver login di CIJ Mitra, verifikasi dana DITAHAN sebelum selesai
+      // STEP 4: Driver login di CIJ Mitra, verifikasi dana Rp 90.000 DITAHAN sebelum selesai
       // =========================================================================
       await tester.pumpWidget(MitraApp(sharedState: sharedState));
       await tester.pumpAndSettle();
@@ -218,14 +233,13 @@ void main() {
 
       expect(find.text('Andi Pratama'), findsOneWidget);
 
-      // Cek Dompet SEBELUM kursus selesai: Rp 0 siap cair, Rp 900.000 ditahan, pencairan TERKUNCI!
       await tester.tap(find.text('Dompet'));
       await tester.pumpAndSettle();
 
       expect(sharedState.mitraWalletBalance, 0);
-      expect(sharedState.mitraEscrowBalance, 900000);
+      expect(sharedState.mitraEscrowBalance, 90000);
       expect(sharedState.canWithdrawMitraWallet, isFalse);
-      expect(sharedState.withdrawWallet(900000, 'Bank BCA ****4821'), isFalse);
+      expect(sharedState.withdrawWallet(90000, 'Bank BCA ****4821'), isFalse);
       expect(find.text('Dana Ditahan (Kursus Berjalan)'), findsOneWidget);
       expect(find.text('Selesaikan Kursus untuk Cairkan'), findsOneWidget);
 
@@ -235,37 +249,32 @@ void main() {
       await tester.tap(find.text('Order'));
       await tester.pumpAndSettle();
 
-      // Aktifkan status Online
       await tester.tap(find.byType(Switch));
       await tester.pumpAndSettle();
       expect(find.text('Online - Siap Terima Order'), findsOneWidget);
       expect(find.text('Siti Rahma'), findsOneWidget);
 
-      // 5a. Terima Order (pending -> accepted) — dana masih ditahan!
       await tester.ensureVisible(find.text('Terima Order'));
       await tester.tap(find.text('Terima Order'));
       await tester.pumpAndSettle();
       expect(sharedState.orders.first.stage, TripStage.accepted);
       expect(sharedState.mitraWalletBalance, 0);
-      expect(sharedState.mitraEscrowBalance, 900000);
+      expect(sharedState.mitraEscrowBalance, 90000);
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
 
-      // 5b. Berangkat ke Lokasi Siswa (accepted -> onTheWay) — dana masih ditahan!
       await tester.ensureVisible(find.text('Berangkat ke Lokasi Siswa'));
       await tester.tap(find.text('Berangkat ke Lokasi Siswa'));
       await tester.pumpAndSettle();
       expect(sharedState.orders.first.stage, TripStage.onTheWay);
       expect(sharedState.mitraWalletBalance, 0);
 
-      // 5c. Tiba di Lokasi (onTheWay -> arrived) — dana masih ditahan!
       await tester.ensureVisible(find.text('Saya Sudah Tiba di Lokasi'));
       await tester.tap(find.text('Saya Sudah Tiba di Lokasi'));
       await tester.pumpAndSettle();
       expect(sharedState.orders.first.stage, TripStage.arrived);
       expect(sharedState.mitraWalletBalance, 0);
 
-      // 5d. Mulai Sesi Pelatihan (arrived -> training) — dana masih ditahan!
       await tester.ensureVisible(find.text('Mulai Sesi Pelatihan (2 Jam)'));
       await tester.tap(find.text('Mulai Sesi Pelatihan (2 Jam)'));
       await tester.pumpAndSettle();
@@ -273,7 +282,6 @@ void main() {
       expect(sharedState.mitraWalletBalance, 0);
       expect(sharedState.canWithdrawMitraWallet, isFalse);
 
-      // 5e. Selesai Latihan & Isi Nilai (training -> completed) — DANA CAIR!
       await tester.ensureVisible(find.text('Selesai Latihan & Isi Nilai'));
       await tester.tap(find.text('Selesai Latihan & Isi Nilai'));
       await tester.pumpAndSettle();
@@ -282,16 +290,16 @@ void main() {
 
       expect(sharedState.orders.first.stage, TripStage.completed);
       expect(sharedState.mitraEscrowBalance, 0);
-      expect(sharedState.mitraWalletBalance, 900000);
+      expect(sharedState.mitraWalletBalance, 90000);
       expect(sharedState.canWithdrawMitraWallet, isTrue);
 
       // =========================================================================
-      // STEP 6: Setelah kursus kelar, driver cairkan Rp 900.000 ke rekening bank!
+      // STEP 6: Setelah kursus kelar, driver cairkan Rp 90.000 ke rekening bank!
       // =========================================================================
       await tester.tap(find.text('Dompet'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Rp 900.000'), findsOneWidget);
+      expect(find.text('Rp 90.000'), findsOneWidget);
       expect(find.text('Cairkan ke Rekening Bank'), findsOneWidget);
 
       await tester.tap(find.text('Cairkan ke Rekening Bank'));
@@ -299,13 +307,12 @@ void main() {
 
       await tester.tap(find.text('Bank BCA ****4821'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Cairkan Rp 900.000'));
+      await tester.tap(find.text('Cairkan Rp 90.000'));
       await tester.pumpAndSettle();
 
-      // Verifikasi saldo sudah dicairkan & tercatat di riwayat transaksi!
       expect(sharedState.mitraWalletBalance, 0);
       expect(sharedState.walletTransactions.first.title, 'Pencairan ke Bank BCA ****4821');
-      expect(sharedState.walletTransactions.first.amount, 900000);
+      expect(sharedState.walletTransactions.first.amount, 90000);
       expect(sharedState.walletTransactions.first.isCredit, isFalse);
       expect(find.text('Pencairan ke Bank BCA ****4821'), findsOneWidget);
     },

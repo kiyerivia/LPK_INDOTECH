@@ -238,12 +238,14 @@ class _SiswaSearchScreenState extends State<SiswaSearchScreen> {
                               ),
                               const SizedBox(height: 3),
                               Text(
-                                inst.originDriver,
-                                style: const TextStyle(color: AppColors.primary, fontSize: 11, fontWeight: FontWeight.w700),
+                                inst.instructorCode.isNotEmpty
+                                    ? '${inst.tier.label} · ${inst.instructorCode}'
+                                    : inst.tier.label,
+                                style: const TextStyle(color: AppColors.amber, fontSize: 11, fontWeight: FontWeight.w700),
                               ),
                               const SizedBox(height: 3),
                               Text(
-                                '${inst.carModel} • ${inst.plateNumber}',
+                                '${inst.carModel} - ${inst.plateNumber}',
                                 style: const TextStyle(color: AppColors.textSecondary, fontSize: 11),
                               ),
                             ],

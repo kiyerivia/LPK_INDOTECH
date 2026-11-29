@@ -4,6 +4,58 @@ enum UserRole { siswa, mitra, admin }
 
 enum AppFlavor { user, mitra, console, portal }
 
+/// 3 jenjang instruktur LPK sesuai standar pelatihan dan rekam jejak.
+enum InstructorTier { bronze, silver, gold }
+
+extension InstructorTierInfo on InstructorTier {
+  String get label {
+    switch (this) {
+      case InstructorTier.bronze:
+        return 'Bronze';
+      case InstructorTier.silver:
+        return 'Silver';
+      case InstructorTier.gold:
+        return 'Gold';
+    }
+  }
+
+  String get roleTitle {
+    switch (this) {
+      case InstructorTier.bronze:
+        return 'Calon Instruktur';
+      case InstructorTier.silver:
+        return 'Instruktur';
+      case InstructorTier.gold:
+        return 'Instruktur Senior';
+    }
+  }
+
+  String get requirement {
+    switch (this) {
+      case InstructorTier.bronze:
+        return 'Driver aktif + SIM A';
+      case InstructorTier.silver:
+        return 'Lulus pelatihan LPK';
+      case InstructorTier.gold:
+        return 'Berpengalaman + rating tinggi';
+    }
+  }
+}
+
+/// Jenis order yang diterima oleh mitra di lapangan.
+enum ServiceCategory { drivingCourse, rideTransfer }
+
+extension ServiceCategoryInfo on ServiceCategory {
+  String get label {
+    switch (this) {
+      case ServiceCategory.drivingCourse:
+        return 'Belajar Mengemudi';
+      case ServiceCategory.rideTransfer:
+        return 'Antar-Jemput';
+    }
+  }
+}
+
 class LpkBranch {
   final String id;
   final String name;
@@ -46,20 +98,22 @@ class LpkBranch {
 }
 
 enum TripStage {
-  pending,      // Menunggu respon mitra
-  accepted,     // Diterima & terjadwal
-  onTheWay,     // Mitra menuju lokasi siswa
-  arrived,      // Tiba di lokasi siswa
-  training,     // Sedang latihan
-  completed,    // Selesai & siap dinilai
-  rejected,     // Dialihkan
+  pending,
+  accepted,
+  onTheWay,
+  arrived,
+  training,
+  completed,
+  rejected,
 }
 
 class Instructor {
   final String id;
+  final String instructorCode;
+  final InstructorTier tier;
   final String name;
   final String initial;
-  final String originDriver; // e.g., "Eks Driver GoCar • 7 thn"
+  final String originDriver;
   final String carModel;
   final String plateNumber;
   final double rating;
@@ -72,11 +126,13 @@ class Instructor {
   final String area;
   final bool isOnline;
   final bool dualBrakeVerified;
-  final double mapX; // 0.1..0.9 for radar map
-  final double mapY; // 0.1..0.9 for radar map
+  final double mapX;
+  final double mapY;
 
   const Instructor({
     required this.id,
+    this.instructorCode = '',
+    this.tier = InstructorTier.silver,
     required this.name,
     required this.initial,
     required this.originDriver,
@@ -95,11 +151,41 @@ class Instructor {
     required this.mapX,
     required this.mapY,
   });
+
+  Instructor copyWith({
+    InstructorTier? tier,
+    String? instructorCode,
+    bool? isOnline,
+  }) {
+    return Instructor(
+      id: id,
+      instructorCode: instructorCode ?? this.instructorCode,
+      tier: tier ?? this.tier,
+      name: name,
+      initial: initial,
+      originDriver: originDriver,
+      carModel: carModel,
+      plateNumber: plateNumber,
+      rating: rating,
+      reviews: reviews,
+      distanceKm: distanceKm,
+      etaMinutes: etaMinutes,
+      transmissions: transmissions,
+      experienceYears: experienceYears,
+      sessionsCompleted: sessionsCompleted,
+      area: area,
+      isOnline: isOnline ?? this.isOnline,
+      dualBrakeVerified: dualBrakeVerified,
+      mapX: mapX,
+      mapY: mapY,
+    );
+  }
 }
 
 class DrivingPackage {
   final String id;
   final String name;
+  final String durationLabel;
   final String description;
   final int sessions;
   final int price;
@@ -109,6 +195,7 @@ class DrivingPackage {
   const DrivingPackage({
     required this.id,
     required this.name,
+    required this.durationLabel,
     required this.description,
     required this.sessions,
     required this.price,
@@ -120,6 +207,7 @@ class DrivingPackage {
     return DrivingPackage(
       id: id,
       name: name,
+      durationLabel: durationLabel,
       description: description,
       sessions: sessions,
       price: price ?? this.price,
@@ -131,9 +219,11 @@ class DrivingPackage {
 
 class BookingOrder {
   final String id;
+  final ServiceCategory serviceCategory;
   final String studentName;
   final String studentPhone;
   final String pickupAddress;
+  final String destinationAddress;
   final double distanceKm;
   final String instructorId;
   final String instructorName;
@@ -150,9 +240,11 @@ class BookingOrder {
 
   const BookingOrder({
     required this.id,
+    this.serviceCategory = ServiceCategory.drivingCourse,
     required this.studentName,
     required this.studentPhone,
     required this.pickupAddress,
+    this.destinationAddress = '',
     required this.distanceKm,
     required this.instructorId,
     required this.instructorName,
@@ -171,9 +263,11 @@ class BookingOrder {
   BookingOrder copyWith({TripStage? stage}) {
     return BookingOrder(
       id: id,
+      serviceCategory: serviceCategory,
       studentName: studentName,
       studentPhone: studentPhone,
       pickupAddress: pickupAddress,
+      destinationAddress: destinationAddress,
       distanceKm: distanceKm,
       instructorId: instructorId,
       instructorName: instructorName,
@@ -232,10 +326,13 @@ class PendingMitra {
   final String simType;
   final String carInfo;
   final String area;
+  final InstructorTier tier;
+  final String instructorCode;
   final bool ktpUploaded;
   final bool simUploaded;
   final bool stnkUploaded;
   final bool dualBrakeChecked;
+  final bool safetyTrainingPassed;
   final String status; // pending, approved, revision
 
   const PendingMitra({
@@ -246,14 +343,22 @@ class PendingMitra {
     required this.simType,
     required this.carInfo,
     required this.area,
+    this.tier = InstructorTier.bronze,
+    this.instructorCode = '',
     this.ktpUploaded = true,
     this.simUploaded = true,
     this.stnkUploaded = true,
     this.dualBrakeChecked = true,
+    this.safetyTrainingPassed = false,
     this.status = 'pending',
   });
 
-  PendingMitra copyWith({String? status}) {
+  PendingMitra copyWith({
+    String? status,
+    InstructorTier? tier,
+    String? instructorCode,
+    bool? safetyTrainingPassed,
+  }) {
     return PendingMitra(
       id: id,
       name: name,
@@ -262,10 +367,13 @@ class PendingMitra {
       simType: simType,
       carInfo: carInfo,
       area: area,
+      tier: tier ?? this.tier,
+      instructorCode: instructorCode ?? this.instructorCode,
       ktpUploaded: ktpUploaded,
       simUploaded: simUploaded,
       stnkUploaded: stnkUploaded,
       dualBrakeChecked: dualBrakeChecked,
+      safetyTrainingPassed: safetyTrainingPassed ?? this.safetyTrainingPassed,
       status: status ?? this.status,
     );
   }
@@ -341,8 +449,77 @@ class ServiceAreaConfig {
   }
 }
 
-/// Shared AppState connecting Siswa ↔ Mitra Driver ↔ Admin LPK in real-time (Clean Beta State)
+/// Pengajuan pelatihan driver perusahaan / logistik oleh klien korporat.
+class CorporateTrainingRequest {
+  final String id;
+  final String companyName;
+  final String contactPhone;
+  final int driverCount;
+  final String programName;
+  final String dateLabel;
+  final String status; // pending, scheduled, completed
+
+  const CorporateTrainingRequest({
+    required this.id,
+    required this.companyName,
+    required this.contactPhone,
+    required this.driverCount,
+    required this.programName,
+    required this.dateLabel,
+    this.status = 'pending',
+  });
+
+  CorporateTrainingRequest copyWith({String? status}) {
+    return CorporateTrainingRequest(
+      id: id,
+      companyName: companyName,
+      contactPhone: contactPhone,
+      driverCount: driverCount,
+      programName: programName,
+      dateLabel: dateLabel,
+      status: status ?? this.status,
+    );
+  }
+}
+
+/// Laporan komplain atau kendala sesi yang ditangani LPK.
+class ComplaintReport {
+  final String id;
+  final String reporterName;
+  final String targetName;
+  final String category;
+  final String message;
+  final String dateLabel;
+  final String status; // open, resolved
+
+  const ComplaintReport({
+    required this.id,
+    required this.reporterName,
+    required this.targetName,
+    required this.category,
+    required this.message,
+    required this.dateLabel,
+    this.status = 'open',
+  });
+
+  ComplaintReport copyWith({String? status}) {
+    return ComplaintReport(
+      id: id,
+      reporterName: reporterName,
+      targetName: targetName,
+      category: category,
+      message: message,
+      dateLabel: dateLabel,
+      status: status ?? this.status,
+    );
+  }
+}
+
+/// State terpusat yang menghubungkan CIJ Driving, CIJ Mitra, dan CIJ Master.
 class AppState extends ChangeNotifier {
+  static const int pilotTargetDrivers = 20;
+  static const int pilotTargetStudents = 50;
+
   UserRole currentRole = UserRole.siswa;
   bool isLoggedIn = false;
   bool isSuperAdmin = false;
@@ -355,114 +532,135 @@ class AppState extends ChangeNotifier {
   String studentAddress = '';
   String studentTransmission = 'Manual (MT)';
 
-  // Smart Revenue Split (configurable by Admin LPK)
-  int mitraSplitPercent = 60;
-  int lpkSplitPercent = 27;
-  int platformSplitPercent = 13;
+  // Pembagian uang default sesuai simulasi Rp 125.000:
+  // Driver Rp 90.000 (72%), LPK Indotech Rp 20.000 (16%), Aplikasi Rp 15.000 (12%)
+  int mitraSplitPercent = 72;
+  int lpkSplitPercent = 16;
+  int platformSplitPercent = 12;
 
-  // Mitra Online Driver State (starts fresh for beta testing)
+  // Status Mitra Driver
   bool mitraIsOnline = false;
   double mitraServiceRadius = 5.0;
   List<String> mitraServiceAreas = ['Purwokerto Utara'];
   String mitraCarInfo = 'Belum ada armada terdaftar';
+  String mitraInstructorCode = '';
+  InstructorTier mitraTier = InstructorTier.bronze;
   int mitraWalletBalance = 0;
   int mitraMonthlySessions = 0;
 
-  // Instructors (populated dynamically when Mitra KYC is approved by Admin LPK)
   final List<Instructor> instructors = [];
 
-  // Official Packages Catalog
+  // Tarif per sesi dan paket kursus
   final List<DrivingPackage> packages = [
     const DrivingPackage(
-      id: 'PKG-1',
-      name: 'Paket Pemula',
-      description: 'Pengenalan kendaraan, dasar setir & parkir aman',
-      sessions: 5,
-      price: 750000,
+      id: 'PKG-TRIAL',
+      name: 'Trial',
+      durationLabel: '60 menit',
+      description: 'Pengenalan kendaraan dan posisi berkendara',
+      sessions: 1,
+      price: 75000,
       features: [
-        '5x Pertemuan (2 jam/sesi)',
-        'Jemput langsung ke lokasi siswa',
-        'Mobil ber-rem ganda standar LPK',
-        'Rapor penilaian digital',
+        'Durasi 60 menit',
+        'Jemput ke lokasi',
+        'Mobil rem ganda standar LPK',
       ],
     ),
     const DrivingPackage(
-      id: 'PKG-2',
-      name: 'Paket Standar SIM A',
-      description: 'Kurikulum lengkap + simulasi ujian & pendampingan SIM A',
-      sessions: 10,
-      price: 1500000,
+      id: 'PKG-BASIC',
+      name: 'Basic',
+      durationLabel: '90 menit',
+      description: 'Dasar setir, kopling, gas, dan pengereman',
+      sessions: 1,
+      price: 100000,
+      features: [
+        'Durasi 90 menit',
+        'Jemput ke lokasi',
+        'Evaluasi dasar instruktur',
+      ],
+    ),
+    const DrivingPackage(
+      id: 'PKG-REG',
+      name: 'Regular',
+      durationLabel: '2 jam',
+      description: 'Latihan jalan raya, tanjakan, dan parkir',
+      sessions: 1,
+      price: 125000,
       isPopular: true,
       features: [
-        '10x Pertemuan (2 jam/sesi)',
-        'Jemput langsung di radius Purwokerto',
-        'Latihan tanjakan, jalan raya & parkir',
-        'Ujian evaluasi & E-Sertifikat LPK',
-        'Pendampingan proses SIM A Satpas',
+        'Durasi 2 jam',
+        'Jemput area Purwokerto',
+        'Rapor nilai per sesi',
       ],
     ),
     const DrivingPackage(
-      id: 'PKG-3',
-      name: 'Paket Intensif Pro',
-      description: 'Cepat mahir 1-2 minggu dengan jadwal fleksibel prioritas',
-      sessions: 15,
-      price: 2100000,
+      id: 'PKG-5X',
+      name: 'Paket 5x',
+      durationLabel: '10 jam',
+      description: '5 sesi latihan terstruktur (2 jam per sesi)',
+      sessions: 5,
+      price: 575000,
       features: [
-        '15x Pertemuan (2 jam/sesi)',
-        'Instruktur prioritas & jadwal bebas',
-        'Simulasi tol, malam hari & hujan',
-        'E-Sertifikat resmi + Pendampingan SIM A',
+        '5 kali pertemuan',
+        'Jadwal fleksibel',
+        'Rapor evaluasi 5 modul',
+      ],
+    ),
+    const DrivingPackage(
+      id: 'PKG-10X',
+      name: 'Paket 10x',
+      durationLabel: '20 jam',
+      description: '10 sesi lengkap + persiapan ujian SIM A',
+      sessions: 10,
+      price: 1050000,
+      features: [
+        '10 kali pertemuan',
+        'Simulasi ujian SIM A',
+        'Sertifikat kelulusan LPK',
       ],
     ),
   ];
 
-  // Orders / Bookings (clean empty state for new beta accounts)
   final List<BookingOrder> orders = [];
 
-  // Official 5-Module Curriculum (starts completely clean/unscored for every new student)
   final List<CurriculumModule> modules = [
     const CurriculumModule(
       id: 'MOD-1',
-      title: 'Modul 1: Pengenalan & Ergonomi',
-      subtitle: 'Panel instrumen, spion, posisi duduk & safety check',
+      title: 'Modul 1: Pengenalan dan Ergonomi',
+      subtitle: 'Panel instrumen, spion, posisi duduk, dan pemeriksaan awal',
       completed: false,
     ),
     const CurriculumModule(
       id: 'MOD-2',
-      title: 'Modul 2: Dasar Setir & Pindah Gigi',
-      subtitle: 'Koordinasi kopling-gas, belok halus & pengereman bertahap',
+      title: 'Modul 2: Dasar Setir dan Pindah Gigi',
+      subtitle: 'Koordinasi pedal, belok halus, dan pengereman bertahap',
       completed: false,
     ),
     const CurriculumModule(
       id: 'MOD-3',
-      title: 'Modul 3: Stop & Go Tanjakan',
-      subtitle: 'Teknik rem tangan & setengah kopling di tanjakan',
+      title: 'Modul 3: Stop dan Go Tanjakan',
+      subtitle: 'Teknik rem tangan dan setengah kopling di tanjakan',
       completed: false,
     ),
     const CurriculumModule(
       id: 'MOD-4',
-      title: 'Modul 4: Parkir Seri, Paralel & Jalan Raya',
-      subtitle: 'Manuver ruang sempit, lalu lintas padat & etika berkendara',
+      title: 'Modul 4: Parkir dan Jalan Raya',
+      subtitle: 'Parkir seri, paralel, dan lalu lintas padat',
       completed: false,
     ),
     const CurriculumModule(
       id: 'MOD-5',
-      title: 'Modul 5: Simulasi Ujian Teori & Praktik SIM A',
-      subtitle: 'Uji rambu lalu lintas, lintasan zig-zag & kelayakan Satpas',
+      title: 'Modul 5: Simulasi Ujian SIM A',
+      subtitle: 'Uji rambu, lintasan zig-zag, dan kesiapan Satpas',
       completed: false,
     ),
   ];
 
-  // Pending Mitra KYC for Admin (clean empty state)
   final List<PendingMitra> pendingMitras = [];
-
-  // Graduations & Certificates for Admin & Siswa (clean empty state)
   final List<GraduationRecord> graduations = [];
-
-  // Mitra Wallet History (clean empty state)
   final List<WalletTransaction> walletTransactions = [];
+  final List<CorporateTrainingRequest> corporateRequests = [];
+  final List<ComplaintReport> complaints = [];
 
-  // Admin Service Areas (master zone config, 0 dummy drivers)
   final List<ServiceAreaConfig> serviceAreas = [
     const ServiceAreaConfig(name: 'Purwokerto Utara', activeDrivers: 0, active: true),
     const ServiceAreaConfig(name: 'Purwokerto Timur', activeDrivers: 0, active: true),
@@ -472,14 +670,13 @@ class AppState extends ChangeNotifier {
     const ServiceAreaConfig(name: 'Baturraden', activeDrivers: 0, active: true),
   ];
 
-  // Multi-LPK Registry (official HQ only, clean 0 metrics for beta)
   final List<LpkBranch> lpkBranches = [
     const LpkBranch(
       id: 'LPK-001',
       name: 'LPK Citra Indotech Jaya (HQ)',
       city: 'Purwokerto, Banyumas',
       licenseNumber: 'KEMNAKER/563/LPK-CIJ/2025',
-      ownerName: 'Super Admin / LPK CIJ',
+      ownerName: 'Admin LPK CIJ',
       ownerPhone: '0811-2600-0001',
       activeDrivers: 0,
       activeStudents: 0,
@@ -517,7 +714,22 @@ class AppState extends ChangeNotifier {
         (m) => m.name.toLowerCase() == name.toLowerCase(),
       );
       if (matchingPending.isNotEmpty) {
-        mitraCarInfo = matchingPending.first.carInfo;
+        final pm = matchingPending.first;
+        mitraCarInfo = pm.carInfo;
+        mitraTier = pm.tier;
+        if (pm.instructorCode.isNotEmpty) {
+          mitraInstructorCode = pm.instructorCode;
+        }
+      }
+      final matchingInst = instructors.where(
+        (i) => i.name.toLowerCase() == name.toLowerCase(),
+      );
+      if (matchingInst.isNotEmpty) {
+        final inst = matchingInst.first;
+        mitraTier = inst.tier;
+        if (inst.instructorCode.isNotEmpty) {
+          mitraInstructorCode = inst.instructorCode;
+        }
       }
     }
     notifyListeners();
@@ -556,7 +768,7 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Dana pembayaran siswa yang masih ditahan (escrow) hingga kursus mengemudi selesai.
+  /// Dana pembayaran siswa yang masih ditahan (escrow) hingga kursus/order selesai.
   int get mitraEscrowBalance => orders
       .where((o) => o.stage != TripStage.completed && o.stage != TripStage.rejected)
       .fold<int>(0, (sum, o) => sum + o.mitraEarning);
@@ -565,35 +777,16 @@ class AppState extends ChangeNotifier {
         (o) => o.stage != TripStage.completed && o.stage != TripStage.rejected,
       );
 
-  /// Saldo hanya bisa dicairkan ke rekening bank setelah kursus mengemudi selesai
-  /// dan dana telah cair ke saldo mitra.
-  bool get canWithdrawMitraWallet => mitraWalletBalance >= 100000;
+  /// Saldo baru bisa dicairkan ke rekening bank setelah kursus mengemudi selesai
+  /// dan saldo mitra siap cair minimal Rp 50.000 (mencakup 1 sesi Trial/Basic/Regular).
+  bool get canWithdrawMitraWallet => mitraWalletBalance >= 50000;
 
   void toggleMitraOnline(bool val) {
     mitraIsOnline = val;
     for (int i = 0; i < instructors.length; i++) {
       final inst = instructors[i];
       if (userName.isNotEmpty && inst.name.toLowerCase() == userName.toLowerCase()) {
-        instructors[i] = Instructor(
-          id: inst.id,
-          name: inst.name,
-          initial: inst.initial,
-          originDriver: inst.originDriver,
-          carModel: inst.carModel,
-          plateNumber: inst.plateNumber,
-          rating: inst.rating,
-          reviews: inst.reviews,
-          distanceKm: inst.distanceKm,
-          etaMinutes: inst.etaMinutes,
-          transmissions: inst.transmissions,
-          experienceYears: inst.experienceYears,
-          sessionsCompleted: inst.sessionsCompleted,
-          area: inst.area,
-          isOnline: val,
-          dualBrakeVerified: inst.dualBrakeVerified,
-          mapX: inst.mapX,
-          mapY: inst.mapY,
-        );
+        instructors[i] = inst.copyWith(isOnline: val);
       }
     }
     notifyListeners();
@@ -620,27 +813,33 @@ class AppState extends ChangeNotifier {
     required String timeSlot,
     required String transmission,
     required String pickupAddress,
+    ServiceCategory serviceCategory = ServiceCategory.drivingCourse,
+    String destinationAddress = '',
+    int? customTotalPrice,
   }) {
-    // Pembayaran siswa masuk ke dana ditahan (escrow) dan baru cair ke saldo mitra
-    // setelah kursus mengemudi diselesaikan.
-    final mitraTotalShare = (package.price * mitraSplitPercent / 100).round();
+    final finalPrice = customTotalPrice ?? package.price;
+    final mitraTotalShare = (finalPrice * mitraSplitPercent / 100).round();
     final newOrder = BookingOrder(
       id: 'ORD-${9822 + orders.length}',
+      serviceCategory: serviceCategory,
       studentName: userName,
       studentPhone: userPhone.isNotEmpty ? userPhone : '0812-3456-7890',
       pickupAddress: pickupAddress,
+      destinationAddress: destinationAddress,
       distanceKm: instructor.distanceKm,
       instructorId: instructor.id,
       instructorName: instructor.name,
       carInfo: '${instructor.carModel} - ${instructor.plateNumber}',
       transmission: transmission,
-      packageName: package.name,
+      packageName: serviceCategory == ServiceCategory.rideTransfer
+          ? 'Antar-Jemput'
+          : package.name,
       date: date,
       timeSlot: timeSlot,
-      totalPrice: package.price,
+      totalPrice: finalPrice,
       mitraEarning: mitraTotalShare,
       sessionIndex: 1,
-      totalSessions: package.sessions,
+      totalSessions: serviceCategory == ServiceCategory.rideTransfer ? 1 : package.sessions,
       stage: TripStage.pending,
     );
     orders.insert(0, newOrder);
@@ -655,7 +854,7 @@ class AppState extends ChangeNotifier {
 
     orders[idx] = order.copyWith(stage: newStage);
 
-    // Dana kursus hanya cair ke saldo mitra setelah kursus mengemudi selesai.
+    // Dana order hanya cair ke saldo mitra setelah sesi selesai.
     if (newStage == TripStage.completed) {
       mitraWalletBalance += order.mitraEarning;
       mitraMonthlySessions += order.totalSessions;
@@ -663,7 +862,7 @@ class AppState extends ChangeNotifier {
         0,
         WalletTransaction(
           id: 'TRX-${walletTransactions.length + 10}',
-          title: 'Kursus Selesai - ${order.studentName}',
+          title: '${order.serviceCategory == ServiceCategory.rideTransfer ? 'Antar-Jemput' : 'Kursus'} Selesai - ${order.studentName}',
           subtitle: 'Bagi hasil $mitraSplitPercent% (${order.packageName})',
           amount: order.mitraEarning,
           isCredit: true,
@@ -700,7 +899,7 @@ class AppState extends ChangeNotifier {
       WalletTransaction(
         id: 'WD-${walletTransactions.length + 10}',
         title: 'Pencairan ke $bankTarget',
-        subtitle: 'Transfer ke rekening bank mitra',
+        subtitle: 'Transfer rekening bank mitra',
         amount: amount,
         isCredit: false,
         dateLabel: 'Baru saja',
@@ -723,23 +922,36 @@ class AppState extends ChangeNotifier {
         id: 'MIT-0${pendingMitras.length + 10}',
         name: name,
         phone: phone,
-        driverBackground: 'Mitra Driver Online Baru',
+        driverBackground: 'Calon Instruktur',
         simType: simType,
         carInfo: carInfo,
         area: area,
+        tier: InstructorTier.bronze,
         status: 'pending',
       ),
     );
     notifyListeners();
   }
 
-  void approveMitra(String id) {
+  void approveMitra(String id, {InstructorTier tier = InstructorTier.silver}) {
     final idx = pendingMitras.indexWhere((m) => m.id == id);
     if (idx == -1) return;
     final m = pendingMitras[idx];
-    pendingMitras[idx] = m.copyWith(status: 'approved');
+    final assignedCode = m.instructorCode.isNotEmpty
+        ? m.instructorCode
+        : 'INS-${(101 + instructors.length)}';
+    pendingMitras[idx] = m.copyWith(
+      status: 'approved',
+      tier: tier,
+      instructorCode: assignedCode,
+      safetyTrainingPassed: tier != InstructorTier.bronze,
+    );
 
-    // Add newly approved mitra directly into the nearest-driver radar!
+    if (userName.isNotEmpty && m.name.toLowerCase() == userName.toLowerCase()) {
+      mitraInstructorCode = assignedCode;
+      mitraTier = tier;
+    }
+
     if (!instructors.any((i) => i.name == m.name)) {
       final parts = m.carInfo.contains('•')
           ? m.carInfo.split('•')
@@ -752,9 +964,11 @@ class AppState extends ChangeNotifier {
       instructors.add(
         Instructor(
           id: m.id,
+          instructorCode: assignedCode,
+          tier: tier,
           name: m.name,
           initial: m.name.trim().split(' ').take(2).map((w) => w[0].toUpperCase()).join(),
-          originDriver: m.driverBackground,
+          originDriver: tier.roleTitle,
           carModel: carModel,
           plateNumber: plateNumber,
           rating: 5.0,
@@ -762,8 +976,8 @@ class AppState extends ChangeNotifier {
           distanceKm: 3.1,
           etaMinutes: 10,
           transmissions: const ['Manual', 'Matic'],
-          experienceYears: 5,
-          sessionsCompleted: 1,
+          experienceYears: tier == InstructorTier.gold ? 5 : 2,
+          sessionsCompleted: 0,
           area: m.area,
           isOnline: true,
           dualBrakeVerified: true,
@@ -773,6 +987,80 @@ class AppState extends ChangeNotifier {
       );
     }
     notifyListeners();
+  }
+
+  void setInstructorTier(String instructorId, InstructorTier newTier) {
+    final idx = instructors.indexWhere((i) => i.id == instructorId);
+    if (idx != -1) {
+      final inst = instructors[idx];
+      instructors[idx] = inst.copyWith(tier: newTier);
+      if (userName.isNotEmpty && inst.name.toLowerCase() == userName.toLowerCase()) {
+        mitraTier = newTier;
+      }
+    }
+    final pIdx = pendingMitras.indexWhere((m) => m.id == instructorId);
+    if (pIdx != -1) {
+      pendingMitras[pIdx] = pendingMitras[pIdx].copyWith(tier: newTier);
+    }
+    notifyListeners();
+  }
+
+  void submitCorporateTraining({
+    required String companyName,
+    required String contactPhone,
+    required int driverCount,
+    required String programName,
+    required String dateLabel,
+  }) {
+    corporateRequests.insert(
+      0,
+      CorporateTrainingRequest(
+        id: 'CORP-${101 + corporateRequests.length}',
+        companyName: companyName.trim(),
+        contactPhone: contactPhone.trim(),
+        driverCount: driverCount,
+        programName: programName.trim(),
+        dateLabel: dateLabel.trim(),
+        status: 'pending',
+      ),
+    );
+    notifyListeners();
+  }
+
+  void updateCorporateRequestStatus(String id, String status) {
+    final idx = corporateRequests.indexWhere((c) => c.id == id);
+    if (idx != -1) {
+      corporateRequests[idx] = corporateRequests[idx].copyWith(status: status);
+      notifyListeners();
+    }
+  }
+
+  void submitComplaint({
+    required String targetName,
+    required String category,
+    required String message,
+  }) {
+    complaints.insert(
+      0,
+      ComplaintReport(
+        id: 'CMP-${101 + complaints.length}',
+        reporterName: userName.isNotEmpty ? userName : 'Siswa',
+        targetName: targetName.trim(),
+        category: category,
+        message: message.trim(),
+        dateLabel: 'Baru saja',
+        status: 'open',
+      ),
+    );
+    notifyListeners();
+  }
+
+  void resolveComplaint(String id) {
+    final idx = complaints.indexWhere((c) => c.id == id);
+    if (idx != -1) {
+      complaints[idx] = complaints[idx].copyWith(status: 'resolved');
+      notifyListeners();
+    }
   }
 
   void approveGraduation(String id) {

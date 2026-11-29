@@ -245,7 +245,9 @@ class SiswaScheduleScreen extends StatelessWidget {
 
           const SizedBox(height: 12),
           InfoRow(icon: Icons.location_on_rounded, label: 'Titik Jemput', value: order.pickupAddress),
-          InfoRow(icon: Icons.access_time_rounded, label: 'Waktu Sesi', value: '${order.date.day}/${order.date.month}/${order.date.year} • ${order.timeSlot}'),
+          if (order.destinationAddress.isNotEmpty)
+            InfoRow(icon: Icons.flag_outlined, label: 'Tujuan', value: order.destinationAddress),
+          InfoRow(icon: Icons.access_time_rounded, label: 'Waktu', value: '${order.date.day}/${order.date.month}/${order.date.year} (${order.timeSlot})'),
           const SizedBox(height: 12),
 
           Row(
@@ -258,7 +260,7 @@ class SiswaScheduleScreen extends StatelessWidget {
                   onPressed: () {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: Text('Menghubungi ${order.instructorName} via WhatsApp...'),
+                        content: Text('Menghubungi ${order.instructorName} via WhatsApp.'),
                         backgroundColor: AppColors.emerald,
                       ),
                     );
@@ -268,23 +270,76 @@ class SiswaScheduleScreen extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: NeonButton(
-                  label: 'Share GPS',
-                  icon: Icons.my_location_rounded,
+                  label: 'Kendala',
+                  icon: Icons.report_gmailerrorred_rounded,
                   outlined: true,
-                  color: AppColors.primary,
-                  onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Titik GPS terkini berhasil dibagikan ke instruktur!'),
-                        backgroundColor: AppColors.primary,
-                      ),
-                    );
-                  },
+                  color: AppColors.danger,
+                  onPressed: () => _openComplaintDialog(context, order),
                 ),
               ),
             ],
           ),
         ],
+      ),
+    );
+  }
+
+  void _openComplaintDialog(BuildContext context, BookingOrder order) {
+    final msgCtrl = TextEditingController();
+    String category = 'Keterlambatan / Jadwal';
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          backgroundColor: AppColors.surface,
+          title: const Text('Laporkan Kendala ke LPK', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: ['Keterlambatan / Jadwal', 'Sikap Instruktur', 'Kondisi Kendaraan'].map((c) {
+                  return ChoiceChip(
+                    label: Text(c, style: const TextStyle(fontSize: 11)),
+                    selected: category == c,
+                    selectedColor: AppColors.primary.withValues(alpha: 0.14),
+                    onSelected: (_) => setDialogState(() => category = c),
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: msgCtrl,
+                maxLines: 3,
+                decoration: const InputDecoration(hintText: 'Jelaskan kendala secara singkat'),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
+            ElevatedButton(
+              onPressed: () {
+                if (msgCtrl.text.trim().isEmpty) return;
+                appState.submitComplaint(
+                  targetName: order.instructorName,
+                  category: category,
+                  message: msgCtrl.text.trim(),
+                );
+                Navigator.pop(ctx);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Laporan dikirim ke Admin LPK.'),
+                    backgroundColor: AppColors.emerald,
+                  ),
+                );
+              },
+              child: const Text('Kirim'),
+            ),
+          ],
+        ),
       ),
     );
   }

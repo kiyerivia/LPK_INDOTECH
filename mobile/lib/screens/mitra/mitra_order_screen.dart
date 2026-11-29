@@ -69,7 +69,9 @@ class MitraOrderScreen extends StatelessWidget {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            appState.mitraCarInfo,
+                            appState.mitraInstructorCode.isNotEmpty
+                                ? '${appState.mitraTier.label} (${appState.mitraInstructorCode}) - ${appState.mitraCarInfo}'
+                                : '${appState.mitraTier.label} - ${appState.mitraCarInfo}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(color: Colors.white70, fontSize: 11.5),
@@ -108,8 +110,8 @@ class MitraOrderScreen extends StatelessWidget {
                             ),
                             Text(
                               appState.mitraIsOnline
-                                  ? 'Radius layanan ${appState.mitraServiceRadius.toInt()} km (${appState.mitraServiceAreas.length} area)'
-                                  : 'Aktifkan status online untuk menerima order pelatihan',
+                                  ? 'Menerima order mengemudi dan antar-jemput'
+                                  : 'Aktifkan saat tidak ada order agar mobil tetap menghasilkan',
                               style: const TextStyle(color: Colors.white70, fontSize: 10.5),
                             ),
                           ],
@@ -248,8 +250,13 @@ class MitraOrderScreen extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Flexible(
-                child: StatusPill(label: 'ORDER BARU', color: AppColors.primary, icon: Icons.bolt_rounded),
+              Flexible(
+                child: StatusPill(
+                  label: order.serviceCategory.label,
+                  color: order.serviceCategory == ServiceCategory.rideTransfer
+                      ? AppColors.amber
+                      : AppColors.primary,
+                ),
               ),
               const SizedBox(width: 8),
               Text(
@@ -261,9 +268,11 @@ class MitraOrderScreen extends StatelessWidget {
           const SizedBox(height: 10),
           Text(order.studentName, style: const TextStyle(color: AppColors.textPrimary, fontSize: 16, fontWeight: FontWeight.w800)),
           const SizedBox(height: 4),
-          InfoRow(icon: Icons.location_on_rounded, label: 'Jemput (${order.distanceKm} km)', value: order.pickupAddress),
-          InfoRow(icon: Icons.school_rounded, label: 'Paket', value: '${order.packageName} (${order.transmission})'),
-          InfoRow(icon: Icons.schedule_rounded, label: 'Jadwal', value: '${order.date.day}/${order.date.month}/${order.date.year} • ${order.timeSlot}'),
+          InfoRow(icon: Icons.location_on_rounded, label: 'Jemput', value: order.pickupAddress),
+          if (order.destinationAddress.isNotEmpty)
+            InfoRow(icon: Icons.flag_outlined, label: 'Tujuan', value: order.destinationAddress),
+          InfoRow(icon: Icons.school_rounded, label: 'Layanan', value: '${order.packageName} (${order.transmission})'),
+          InfoRow(icon: Icons.schedule_rounded, label: 'Jadwal', value: '${order.date.day}/${order.date.month}/${order.date.year} (${order.timeSlot})'),
           const SizedBox(height: 12),
           Row(
             children: [

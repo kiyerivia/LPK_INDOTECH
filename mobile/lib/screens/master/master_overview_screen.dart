@@ -131,6 +131,26 @@ class MasterOverviewScreen extends StatelessWidget {
           ],
 
           const SizedBox(height: 16),
+          const Text('Roadmap Ekspansi Pilot', style: TextStyle(color: AppColors.textPrimary, fontSize: 15, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 10),
+          GlassCard(
+            padding: const EdgeInsets.all(15),
+            child: Column(
+              children: [
+                InfoRow(
+                  icon: Icons.flag_rounded,
+                  label: 'Tahap 1: Purwokerto',
+                  value: '${appState.totalNationalDrivers}/20 driver, ${appState.totalNationalStudents}/50 siswa',
+                  valueColor: AppColors.primary,
+                ),
+                const InfoRow(icon: Icons.map_outlined, label: 'Tahap 2: Purwokerto & Banyumas', value: 'Target 100 driver'),
+                const InfoRow(icon: Icons.public_rounded, label: 'Tahap 3: Jawa Tengah', value: 'Target 500 driver'),
+                const InfoRow(icon: Icons.hub_outlined, label: 'Tahap 4: Nasional', value: 'Marketplace nasional'),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 16),
           const Text('Performa LPK di Bawah Naungan INDOTECH', style: TextStyle(color: AppColors.textPrimary, fontSize: 15, fontWeight: FontWeight.w800)),
           const SizedBox(height: 10),
 

@@ -120,7 +120,7 @@ void main() {
       await tester.enterText(loginFields.at(1), 'Rivia@2026');
       await tester.tap(find.text('Masuk'));
       await tester.pumpAndSettle();
-      expect(find.text('Belum Ada Mitra Instruktur Aktif'), findsOneWidget);
+      expect(find.text('Belum ada instruktur tersedia di area ini.'), findsOneWidget);
 
       await tester.tap(find.text('Profil'));
       await tester.pumpAndSettle();
