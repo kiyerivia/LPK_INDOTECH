@@ -317,4 +317,131 @@ void main() {
       expect(find.text('Pencairan ke Bank BCA ****4821'), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'Cross-App Snapshot Sync: Isolated Demo Mitra goes Online -> Isolated Demo Siswa detects, books Regular, Mitra finishes & withdraws',
+    (tester) async {
+      tester.view.physicalSize = const Size(430, 932);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      // Tiga state terpisah mensimulasikan 3 subdomain Vercel yang berbeda
+      final mitraState = AppState(enableSync: false);
+      final siswaState = AppState(enableSync: false);
+      final masterState = AppState(enableSync: false);
+
+      void syncAll(AppState source) {
+        final snap = source.toSharedSnapshot();
+        for (final peer in [mitraState, siswaState, masterState]) {
+          if (!identical(peer, source)) {
+            peer.mergeSharedSnapshot(snap);
+          }
+        }
+      }
+
+      // 1. Mitra login memakai akun demo di CIJ Mitra & aktifkan Online
+      await tester.pumpWidget(MitraApp(sharedState: mitraState));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Gunakan akun demo untuk login'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Demo Mitra CIJ'), findsOneWidget);
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+      expect(find.text('Online - Siap Terima Order'), findsOneWidget);
+
+      // Sinkronkan snapshot Mitra ke Siswa dan Master
+      syncAll(mitraState);
+
+      // 2. Siswa login memakai akun demo di CIJ Driving -> harus mendeteksi Demo Mitra CIJ!
+      await tester.pumpWidget(UserApp(sharedState: siswaState));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Gunakan akun demo untuk login'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Halo, Demo'), findsOneWidget);
+      expect(find.text('Demo Mitra CIJ'), findsOneWidget);
+
+      // Siswa buka Radar -> Demo Mitra CIJ muncul dan langsung dipesan
+      await tester.tap(find.text('Cari'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Demo Mitra CIJ'), findsWidgets);
+
+      await tester.ensureVisible(find.textContaining('Pilih & Booking'));
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.tap(find.textContaining('Pilih & Booking'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      await tester.ensureVisible(find.text('Pilih Jadwal'));
+      await tester.tap(find.text('Pilih Jadwal'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      await tester.ensureVisible(find.text('Review & Bayar'));
+      await tester.tap(find.text('Review & Bayar'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      await tester.ensureVisible(find.text('Bayar & Order Mitra'));
+      await tester.tap(find.text('Bayar & Order Mitra'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      await tester.tap(find.text('Lihat di Jadwal Saya'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      // Sinkronkan order dari CIJ Driving ke CIJ Mitra dan CIJ Master
+      syncAll(siswaState);
+
+      expect(mitraState.orders.length, 1);
+      expect(masterState.totalBranchOmzet, 125000);
+      expect(mitraState.mitraEscrowBalance, 90000);
+      expect(mitraState.mitraWalletBalance, 0);
+
+      // 3. Mitra menerima, menyelesaikan kursus, lalu mencairkan Rp 90.000
+      await tester.pumpWidget(MitraApp(sharedState: mitraState));
+      await tester.pumpAndSettle();
+      expect(find.text('Demo Siswa CIJ'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Terima Order'));
+      await tester.tap(find.text('Terima Order'));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('Berangkat ke Lokasi Siswa'));
+      await tester.tap(find.text('Berangkat ke Lokasi Siswa'));
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('Saya Sudah Tiba di Lokasi'));
+      await tester.tap(find.text('Saya Sudah Tiba di Lokasi'));
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('Mulai Sesi Pelatihan (2 Jam)'));
+      await tester.tap(find.text('Mulai Sesi Pelatihan (2 Jam)'));
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('Selesai Latihan & Isi Nilai'));
+      await tester.tap(find.text('Selesai Latihan & Isi Nilai'));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+
+      syncAll(mitraState);
+      expect(siswaState.orders.first.stage, TripStage.completed);
+      expect(mitraState.mitraWalletBalance, 90000);
+      expect(mitraState.canWithdrawMitraWallet, isTrue);
+
+      await tester.tap(find.text('Dompet'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cairkan ke Rekening Bank'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cairkan Rp 90.000'));
+      await tester.pumpAndSettle();
+      expect(mitraState.mitraWalletBalance, 0);
+    },
+  );
 }

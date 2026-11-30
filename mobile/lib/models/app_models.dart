@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
+import '../services/ecosystem_sync_service.dart';
 
 enum UserRole { siswa, mitra, admin }
 
@@ -180,6 +182,61 @@ class Instructor {
       mapY: mapY,
     );
   }
+
+  Map<String, dynamic> toJson(int updatedAt) => {
+        'id': id,
+        'instructorCode': instructorCode,
+        'tier': tier.name,
+        'name': name,
+        'initial': initial,
+        'originDriver': originDriver,
+        'carModel': carModel,
+        'plateNumber': plateNumber,
+        'rating': rating,
+        'reviews': reviews,
+        'distanceKm': distanceKm,
+        'etaMinutes': etaMinutes,
+        'transmissions': transmissions,
+        'experienceYears': experienceYears,
+        'sessionsCompleted': sessionsCompleted,
+        'area': area,
+        'isOnline': isOnline,
+        'dualBrakeVerified': dualBrakeVerified,
+        'mapX': mapX,
+        'mapY': mapY,
+        'updatedAt': updatedAt,
+      };
+
+  static Instructor fromJson(Map<String, dynamic> json) {
+    final tierName = (json['tier'] as String? ?? 'silver');
+    final tier = InstructorTier.values.firstWhere(
+      (t) => t.name == tierName,
+      orElse: () => InstructorTier.silver,
+    );
+    return Instructor(
+      id: json['id']?.toString() ?? '',
+      instructorCode: json['instructorCode']?.toString() ?? '',
+      tier: tier,
+      name: json['name']?.toString() ?? 'Instruktur',
+      initial: json['initial']?.toString() ?? 'I',
+      originDriver: json['originDriver']?.toString() ?? 'Instruktur',
+      carModel: json['carModel']?.toString() ?? 'Kendaraan LPK',
+      plateNumber: json['plateNumber']?.toString() ?? '-',
+      rating: (json['rating'] as num?)?.toDouble() ?? 5.0,
+      reviews: (json['reviews'] as num?)?.toInt() ?? 1,
+      distanceKm: (json['distanceKm'] as num?)?.toDouble() ?? 2.5,
+      etaMinutes: (json['etaMinutes'] as num?)?.toInt() ?? 8,
+      transmissions: (json['transmissions'] as List?)?.map((e) => e.toString()).toList() ??
+          const ['Manual', 'Matic'],
+      experienceYears: (json['experienceYears'] as num?)?.toInt() ?? 2,
+      sessionsCompleted: (json['sessionsCompleted'] as num?)?.toInt() ?? 0,
+      area: json['area']?.toString() ?? 'Purwokerto Utara',
+      isOnline: json['isOnline'] as bool? ?? false,
+      dualBrakeVerified: json['dualBrakeVerified'] as bool? ?? true,
+      mapX: (json['mapX'] as num?)?.toDouble() ?? 0.5,
+      mapY: (json['mapY'] as num?)?.toDouble() ?? 0.5,
+    );
+  }
 }
 
 class DrivingPackage {
@@ -283,6 +340,61 @@ class BookingOrder {
       stage: stage ?? this.stage,
     );
   }
+
+  Map<String, dynamic> toJson(int updatedAt) => {
+        'id': id,
+        'serviceCategory': serviceCategory.name,
+        'studentName': studentName,
+        'studentPhone': studentPhone,
+        'pickupAddress': pickupAddress,
+        'destinationAddress': destinationAddress,
+        'distanceKm': distanceKm,
+        'instructorId': instructorId,
+        'instructorName': instructorName,
+        'carInfo': carInfo,
+        'transmission': transmission,
+        'packageName': packageName,
+        'dateIso': date.toIso8601String(),
+        'timeSlot': timeSlot,
+        'totalPrice': totalPrice,
+        'mitraEarning': mitraEarning,
+        'sessionIndex': sessionIndex,
+        'totalSessions': totalSessions,
+        'stage': stage.name,
+        'updatedAt': updatedAt,
+      };
+
+  static BookingOrder fromJson(Map<String, dynamic> json) {
+    final catName = json['serviceCategory']?.toString() ?? 'drivingCourse';
+    final stageName = json['stage']?.toString() ?? 'pending';
+    return BookingOrder(
+      id: json['id']?.toString() ?? '',
+      serviceCategory: ServiceCategory.values.firstWhere(
+        (c) => c.name == catName,
+        orElse: () => ServiceCategory.drivingCourse,
+      ),
+      studentName: json['studentName']?.toString() ?? 'Siswa',
+      studentPhone: json['studentPhone']?.toString() ?? '-',
+      pickupAddress: json['pickupAddress']?.toString() ?? '-',
+      destinationAddress: json['destinationAddress']?.toString() ?? '',
+      distanceKm: (json['distanceKm'] as num?)?.toDouble() ?? 2.5,
+      instructorId: json['instructorId']?.toString() ?? '',
+      instructorName: json['instructorName']?.toString() ?? 'Instruktur',
+      carInfo: json['carInfo']?.toString() ?? '-',
+      transmission: json['transmission']?.toString() ?? 'Manual',
+      packageName: json['packageName']?.toString() ?? 'Regular',
+      date: DateTime.tryParse(json['dateIso']?.toString() ?? '') ?? DateTime.now(),
+      timeSlot: json['timeSlot']?.toString() ?? '09:00 - 11:00 WIB',
+      totalPrice: (json['totalPrice'] as num?)?.toInt() ?? 0,
+      mitraEarning: (json['mitraEarning'] as num?)?.toInt() ?? 0,
+      sessionIndex: (json['sessionIndex'] as num?)?.toInt() ?? 1,
+      totalSessions: (json['totalSessions'] as num?)?.toInt() ?? 1,
+      stage: TripStage.values.firstWhere(
+        (s) => s.name == stageName,
+        orElse: () => TripStage.pending,
+      ),
+    );
+  }
 }
 
 class CurriculumModule {
@@ -375,6 +487,49 @@ class PendingMitra {
       dualBrakeChecked: dualBrakeChecked,
       safetyTrainingPassed: safetyTrainingPassed ?? this.safetyTrainingPassed,
       status: status ?? this.status,
+    );
+  }
+
+  Map<String, dynamic> toJson(int updatedAt) => {
+        'id': id,
+        'name': name,
+        'phone': phone,
+        'driverBackground': driverBackground,
+        'simType': simType,
+        'carInfo': carInfo,
+        'area': area,
+        'tier': tier.name,
+        'instructorCode': instructorCode,
+        'ktpUploaded': ktpUploaded,
+        'simUploaded': simUploaded,
+        'stnkUploaded': stnkUploaded,
+        'dualBrakeChecked': dualBrakeChecked,
+        'safetyTrainingPassed': safetyTrainingPassed,
+        'status': status,
+        'updatedAt': updatedAt,
+      };
+
+  static PendingMitra fromJson(Map<String, dynamic> json) {
+    final tierName = json['tier']?.toString() ?? 'bronze';
+    return PendingMitra(
+      id: json['id']?.toString() ?? '',
+      name: json['name']?.toString() ?? 'Mitra',
+      phone: json['phone']?.toString() ?? '-',
+      driverBackground: json['driverBackground']?.toString() ?? 'Calon Instruktur',
+      simType: json['simType']?.toString() ?? 'SIM A Aktif',
+      carInfo: json['carInfo']?.toString() ?? '-',
+      area: json['area']?.toString() ?? 'Purwokerto Utara',
+      tier: InstructorTier.values.firstWhere(
+        (t) => t.name == tierName,
+        orElse: () => InstructorTier.bronze,
+      ),
+      instructorCode: json['instructorCode']?.toString() ?? '',
+      ktpUploaded: json['ktpUploaded'] as bool? ?? true,
+      simUploaded: json['simUploaded'] as bool? ?? true,
+      stnkUploaded: json['stnkUploaded'] as bool? ?? true,
+      dualBrakeChecked: json['dualBrakeChecked'] as bool? ?? true,
+      safetyTrainingPassed: json['safetyTrainingPassed'] as bool? ?? false,
+      status: json['status']?.toString() ?? 'pending',
     );
   }
 }
@@ -519,6 +674,59 @@ class ComplaintReport {
 class AppState extends ChangeNotifier {
   static const int pilotTargetDrivers = 20;
   static const int pilotTargetStudents = 50;
+
+  EcosystemSyncService? _syncService;
+  int _lastTs = 0;
+  final Map<String, int> _instructorUpdatedAt = {};
+  final Map<String, int> _pendingMitraUpdatedAt = {};
+  final Map<String, int> _orderUpdatedAt = {};
+  final Map<String, int> _moduleUpdatedAt = {};
+  final Map<String, int> _corporateUpdatedAt = {};
+  final Map<String, int> _complaintUpdatedAt = {};
+  int _splitUpdatedAt = 0;
+  final Set<String> _creditedOrderIds = {};
+
+  AppState({bool enableSync = true}) {
+    if (enableSync) {
+      _syncService = EcosystemSyncService(
+        buildSnapshot: toSharedSnapshot,
+        hasShareableData: _hasShareableData,
+        applyRemoteSnapshot: mergeSharedSnapshot,
+      )..start();
+    }
+  }
+
+  @override
+  void dispose() {
+    _syncService?.dispose();
+    super.dispose();
+  }
+
+  int _nextTs() {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    _lastTs = now > _lastTs ? now : _lastTs + 1;
+    return _lastTs;
+  }
+
+  void _notifyChanged({bool sync = false}) {
+    notifyListeners();
+    if (sync && _syncService != null) {
+      unawaited(_syncService!.pushNow());
+    }
+  }
+
+  Future<void> refreshSync() async {
+    await _syncService?.requestRefresh();
+  }
+
+  bool _hasShareableData() =>
+      instructors.isNotEmpty ||
+      pendingMitras.isNotEmpty ||
+      orders.isNotEmpty ||
+      corporateRequests.isNotEmpty ||
+      complaints.isNotEmpty ||
+      modules.any((m) => m.completed || m.score != null) ||
+      _splitUpdatedAt > 0;
 
   UserRole currentRole = UserRole.siswa;
   bool isLoggedIn = false;
@@ -692,6 +900,67 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  bool _isBuiltInDemoOrDefaultMitra(String email) {
+    final clean = email.trim().toLowerCase();
+    return clean == 'demo.mitra@cij.id' || clean == 'mitra@lpk-cij.id';
+  }
+
+  void _ensureVerifiedMitraInstructor({
+    required String email,
+    required String name,
+    required bool online,
+  }) {
+    final existingIdx = instructors.indexWhere(
+      (i) => i.name.toLowerCase() == name.toLowerCase(),
+    );
+    if (existingIdx != -1) {
+      final inst = instructors[existingIdx];
+      mitraCarInfo = '${inst.carModel} - ${inst.plateNumber}';
+      mitraTier = inst.tier;
+      if (inst.instructorCode.isNotEmpty) {
+        mitraInstructorCode = inst.instructorCode;
+      }
+      if (inst.isOnline != online) {
+        instructors[existingIdx] = inst.copyWith(isOnline: online);
+        _instructorUpdatedAt[inst.id] = _nextTs();
+      }
+      return;
+    }
+
+    if (!_isBuiltInDemoOrDefaultMitra(email)) return;
+
+    final isDemo = email.trim().toLowerCase() == 'demo.mitra@cij.id';
+    final inst = Instructor(
+      id: isDemo ? 'MIT-DEMO' : 'MIT-001',
+      instructorCode: isDemo ? 'INS-DEMO' : 'INS-001',
+      tier: isDemo ? InstructorTier.silver : InstructorTier.gold,
+      name: name,
+      initial: name.trim().isNotEmpty
+          ? name.trim().split(' ').take(2).map((w) => w[0].toUpperCase()).join()
+          : 'M',
+      originDriver: isDemo ? 'Instruktur Demo LPK' : 'Instruktur Senior LPK',
+      carModel: isDemo ? 'Toyota Avanza' : 'Daihatsu Xenia',
+      plateNumber: isDemo ? 'R 1842 BS' : 'R 1029 AB',
+      rating: 5.0,
+      reviews: 1,
+      distanceKm: 2.4,
+      etaMinutes: 8,
+      transmissions: const ['Manual', 'Matic'],
+      experienceYears: isDemo ? 3 : 6,
+      sessionsCompleted: 0,
+      area: isDemo ? 'Purwokerto Utara' : 'Purwokerto Timur',
+      isOnline: online,
+      dualBrakeVerified: true,
+      mapX: 0.46,
+      mapY: 0.64,
+    );
+    instructors.add(inst);
+    _instructorUpdatedAt[inst.id] = _nextTs();
+    mitraCarInfo = '${inst.carModel} - ${inst.plateNumber}';
+    mitraTier = inst.tier;
+    mitraInstructorCode = inst.instructorCode;
+  }
+
   void login({
     required String name,
     required String email,
@@ -721,18 +990,14 @@ class AppState extends ChangeNotifier {
           mitraInstructorCode = pm.instructorCode;
         }
       }
-      final matchingInst = instructors.where(
-        (i) => i.name.toLowerCase() == name.toLowerCase(),
+      _ensureVerifiedMitraInstructor(
+        email: email,
+        name: name,
+        online: mitraIsOnline,
       );
-      if (matchingInst.isNotEmpty) {
-        final inst = matchingInst.first;
-        mitraTier = inst.tier;
-        if (inst.instructorCode.isNotEmpty) {
-          mitraInstructorCode = inst.instructorCode;
-        }
-      }
     }
-    notifyListeners();
+    _notifyChanged(sync: role == UserRole.mitra);
+    unawaited(refreshSync());
   }
 
   void updateStudentProfile({
@@ -747,10 +1012,21 @@ class AppState extends ChangeNotifier {
     studentLocation = location;
     studentAddress = address.trim();
     studentTransmission = transmission;
-    notifyListeners();
+    _notifyChanged();
   }
 
   void logout() {
+    if (currentRole == UserRole.mitra && mitraIsOnline) {
+      mitraIsOnline = false;
+      for (int i = 0; i < instructors.length; i++) {
+        final inst = instructors[i];
+        if (userName.isNotEmpty && inst.name.toLowerCase() == userName.toLowerCase()) {
+          instructors[i] = inst.copyWith(isOnline: false);
+          _instructorUpdatedAt[inst.id] = _nextTs();
+        }
+      }
+      unawaited(_syncService?.pushNow());
+    }
     isLoggedIn = false;
     isSuperAdmin = false;
     isMaster = false;
@@ -759,13 +1035,14 @@ class AppState extends ChangeNotifier {
     userEmail = '';
     userPhone = '';
     studentAddress = '';
+    mitraIsOnline = false;
     currentRole = UserRole.siswa;
-    notifyListeners();
+    _notifyChanged();
   }
 
   void setStudentLocation(String area) {
     studentLocation = area;
-    notifyListeners();
+    _notifyChanged();
   }
 
   /// Dana pembayaran siswa yang masih ditahan (escrow) hingga kursus/order selesai.
@@ -783,18 +1060,28 @@ class AppState extends ChangeNotifier {
 
   void toggleMitraOnline(bool val) {
     mitraIsOnline = val;
+    bool updatedAny = false;
     for (int i = 0; i < instructors.length; i++) {
       final inst = instructors[i];
       if (userName.isNotEmpty && inst.name.toLowerCase() == userName.toLowerCase()) {
         instructors[i] = inst.copyWith(isOnline: val);
+        _instructorUpdatedAt[inst.id] = _nextTs();
+        updatedAny = true;
       }
     }
-    notifyListeners();
+    if (!updatedAny && userName.isNotEmpty && _isBuiltInDemoOrDefaultMitra(userEmail)) {
+      _ensureVerifiedMitraInstructor(
+        email: userEmail,
+        name: userName,
+        online: val,
+      );
+    }
+    _notifyChanged(sync: true);
   }
 
   void setMitraRadius(double val) {
     mitraServiceRadius = val;
-    notifyListeners();
+    _notifyChanged();
   }
 
   void toggleMitraArea(String area) {
@@ -803,7 +1090,7 @@ class AppState extends ChangeNotifier {
     } else {
       mitraServiceAreas.add(area);
     }
-    notifyListeners();
+    _notifyChanged();
   }
 
   void createBooking({
@@ -843,7 +1130,8 @@ class AppState extends ChangeNotifier {
       stage: TripStage.pending,
     );
     orders.insert(0, newOrder);
-    notifyListeners();
+    _orderUpdatedAt[newOrder.id] = _nextTs();
+    _notifyChanged(sync: true);
   }
 
   void updateOrderStage(String orderId, TripStage newStage) {
@@ -853,9 +1141,11 @@ class AppState extends ChangeNotifier {
     if (order.stage == TripStage.completed) return;
 
     orders[idx] = order.copyWith(stage: newStage);
+    _orderUpdatedAt[order.id] = _nextTs();
 
     // Dana order hanya cair ke saldo mitra setelah sesi selesai.
-    if (newStage == TripStage.completed) {
+    if (newStage == TripStage.completed && !_creditedOrderIds.contains(order.id)) {
+      _creditedOrderIds.add(order.id);
       mitraWalletBalance += order.mitraEarning;
       mitraMonthlySessions += order.totalSessions;
       walletTransactions.insert(
@@ -870,7 +1160,7 @@ class AppState extends ChangeNotifier {
         ),
       );
     }
-    notifyListeners();
+    _notifyChanged(sync: true);
   }
 
   void submitEvaluation({
@@ -885,7 +1175,8 @@ class AppState extends ChangeNotifier {
         score: score,
         instructorNotes: notes,
       );
-      notifyListeners();
+      _moduleUpdatedAt[moduleId] = _nextTs();
+      _notifyChanged(sync: true);
     }
   }
 
@@ -905,7 +1196,7 @@ class AppState extends ChangeNotifier {
         dateLabel: 'Baru saja',
       ),
     );
-    notifyListeners();
+    _notifyChanged();
     return true;
   }
 
@@ -916,21 +1207,20 @@ class AppState extends ChangeNotifier {
     required String simType,
     required String area,
   }) {
-    pendingMitras.insert(
-      0,
-      PendingMitra(
-        id: 'MIT-0${pendingMitras.length + 10}',
-        name: name,
-        phone: phone,
-        driverBackground: 'Calon Instruktur',
-        simType: simType,
-        carInfo: carInfo,
-        area: area,
-        tier: InstructorTier.bronze,
-        status: 'pending',
-      ),
+    final pm = PendingMitra(
+      id: 'MIT-0${pendingMitras.length + 10}',
+      name: name,
+      phone: phone,
+      driverBackground: 'Calon Instruktur',
+      simType: simType,
+      carInfo: carInfo,
+      area: area,
+      tier: InstructorTier.bronze,
+      status: 'pending',
     );
-    notifyListeners();
+    pendingMitras.insert(0, pm);
+    _pendingMitraUpdatedAt[pm.id] = _nextTs();
+    _notifyChanged(sync: true);
   }
 
   void approveMitra(String id, {InstructorTier tier = InstructorTier.silver}) {
@@ -946,6 +1236,7 @@ class AppState extends ChangeNotifier {
       instructorCode: assignedCode,
       safetyTrainingPassed: tier != InstructorTier.bronze,
     );
+    _pendingMitraUpdatedAt[m.id] = _nextTs();
 
     if (userName.isNotEmpty && m.name.toLowerCase() == userName.toLowerCase()) {
       mitraInstructorCode = assignedCode;
@@ -961,32 +1252,32 @@ class AppState extends ChangeNotifier {
       final carModel = parts.first.trim();
       final plateNumber = parts.length > 1 ? parts.last.trim() : 'R 2026 LP';
 
-      instructors.add(
-        Instructor(
-          id: m.id,
-          instructorCode: assignedCode,
-          tier: tier,
-          name: m.name,
-          initial: m.name.trim().split(' ').take(2).map((w) => w[0].toUpperCase()).join(),
-          originDriver: tier.roleTitle,
-          carModel: carModel,
-          plateNumber: plateNumber,
-          rating: 5.0,
-          reviews: 1,
-          distanceKm: 3.1,
-          etaMinutes: 10,
-          transmissions: const ['Manual', 'Matic'],
-          experienceYears: tier == InstructorTier.gold ? 5 : 2,
-          sessionsCompleted: 0,
-          area: m.area,
-          isOnline: true,
-          dualBrakeVerified: true,
-          mapX: 0.48,
-          mapY: 0.72,
-        ),
+      final inst = Instructor(
+        id: m.id,
+        instructorCode: assignedCode,
+        tier: tier,
+        name: m.name,
+        initial: m.name.trim().split(' ').take(2).map((w) => w[0].toUpperCase()).join(),
+        originDriver: tier.roleTitle,
+        carModel: carModel,
+        plateNumber: plateNumber,
+        rating: 5.0,
+        reviews: 1,
+        distanceKm: 3.1,
+        etaMinutes: 10,
+        transmissions: const ['Manual', 'Matic'],
+        experienceYears: tier == InstructorTier.gold ? 5 : 2,
+        sessionsCompleted: 0,
+        area: m.area,
+        isOnline: true,
+        dualBrakeVerified: true,
+        mapX: 0.48,
+        mapY: 0.72,
       );
+      instructors.add(inst);
+      _instructorUpdatedAt[inst.id] = _nextTs();
     }
-    notifyListeners();
+    _notifyChanged(sync: true);
   }
 
   void setInstructorTier(String instructorId, InstructorTier newTier) {
@@ -994,6 +1285,7 @@ class AppState extends ChangeNotifier {
     if (idx != -1) {
       final inst = instructors[idx];
       instructors[idx] = inst.copyWith(tier: newTier);
+      _instructorUpdatedAt[inst.id] = _nextTs();
       if (userName.isNotEmpty && inst.name.toLowerCase() == userName.toLowerCase()) {
         mitraTier = newTier;
       }
@@ -1001,8 +1293,9 @@ class AppState extends ChangeNotifier {
     final pIdx = pendingMitras.indexWhere((m) => m.id == instructorId);
     if (pIdx != -1) {
       pendingMitras[pIdx] = pendingMitras[pIdx].copyWith(tier: newTier);
+      _pendingMitraUpdatedAt[pendingMitras[pIdx].id] = _nextTs();
     }
-    notifyListeners();
+    _notifyChanged(sync: true);
   }
 
   void submitCorporateTraining({
@@ -1012,26 +1305,26 @@ class AppState extends ChangeNotifier {
     required String programName,
     required String dateLabel,
   }) {
-    corporateRequests.insert(
-      0,
-      CorporateTrainingRequest(
-        id: 'CORP-${101 + corporateRequests.length}',
-        companyName: companyName.trim(),
-        contactPhone: contactPhone.trim(),
-        driverCount: driverCount,
-        programName: programName.trim(),
-        dateLabel: dateLabel.trim(),
-        status: 'pending',
-      ),
+    final req = CorporateTrainingRequest(
+      id: 'CORP-${101 + corporateRequests.length}',
+      companyName: companyName.trim(),
+      contactPhone: contactPhone.trim(),
+      driverCount: driverCount,
+      programName: programName.trim(),
+      dateLabel: dateLabel.trim(),
+      status: 'pending',
     );
-    notifyListeners();
+    corporateRequests.insert(0, req);
+    _corporateUpdatedAt[req.id] = _nextTs();
+    _notifyChanged(sync: true);
   }
 
   void updateCorporateRequestStatus(String id, String status) {
     final idx = corporateRequests.indexWhere((c) => c.id == id);
     if (idx != -1) {
       corporateRequests[idx] = corporateRequests[idx].copyWith(status: status);
-      notifyListeners();
+      _corporateUpdatedAt[id] = _nextTs();
+      _notifyChanged(sync: true);
     }
   }
 
@@ -1040,26 +1333,26 @@ class AppState extends ChangeNotifier {
     required String category,
     required String message,
   }) {
-    complaints.insert(
-      0,
-      ComplaintReport(
-        id: 'CMP-${101 + complaints.length}',
-        reporterName: userName.isNotEmpty ? userName : 'Siswa',
-        targetName: targetName.trim(),
-        category: category,
-        message: message.trim(),
-        dateLabel: 'Baru saja',
-        status: 'open',
-      ),
+    final report = ComplaintReport(
+      id: 'CMP-${101 + complaints.length}',
+      reporterName: userName.isNotEmpty ? userName : 'Siswa',
+      targetName: targetName.trim(),
+      category: category,
+      message: message.trim(),
+      dateLabel: 'Baru saja',
+      status: 'open',
     );
-    notifyListeners();
+    complaints.insert(0, report);
+    _complaintUpdatedAt[report.id] = _nextTs();
+    _notifyChanged(sync: true);
   }
 
   void resolveComplaint(String id) {
     final idx = complaints.indexWhere((c) => c.id == id);
     if (idx != -1) {
       complaints[idx] = complaints[idx].copyWith(status: 'resolved');
-      notifyListeners();
+      _complaintUpdatedAt[id] = _nextTs();
+      _notifyChanged(sync: true);
     }
   }
 
@@ -1067,7 +1360,7 @@ class AppState extends ChangeNotifier {
     final idx = graduations.indexWhere((g) => g.id == id);
     if (idx != -1) {
       graduations[idx] = graduations[idx].copyWith(approved: true);
-      notifyListeners();
+      _notifyChanged(sync: true);
     }
   }
 
@@ -1077,19 +1370,20 @@ class AppState extends ChangeNotifier {
     mitraSplitPercent = mitra;
     lpkSplitPercent = lpk;
     platformSplitPercent = platform;
-    notifyListeners();
+    _splitUpdatedAt = _nextTs();
+    _notifyChanged(sync: true);
   }
 
   void toggleServiceArea(int index) {
     serviceAreas[index] = serviceAreas[index].copyWith(active: !serviceAreas[index].active);
-    notifyListeners();
+    _notifyChanged();
   }
 
   void setLpkBranchStatus(String id, String status) {
     final idx = lpkBranches.indexWhere((b) => b.id == id);
     if (idx != -1) {
       lpkBranches[idx] = lpkBranches[idx].copyWith(status: status);
-      notifyListeners();
+      _notifyChanged(sync: true);
     }
   }
 
@@ -1115,8 +1409,251 @@ class AppState extends ChangeNotifier {
         status: 'pending',
       ),
     );
-    notifyListeners();
+    _notifyChanged(sync: true);
   }
+
+  /// Serializes shared ecosystem entities for cross-app real-time sync.
+  Map<String, dynamic> toSharedSnapshot() {
+    return {
+      'instructors': instructors
+          .map((i) => i.toJson(_instructorUpdatedAt[i.id] ?? 1))
+          .toList(),
+      'pendingMitras': pendingMitras
+          .map((m) => m.toJson(_pendingMitraUpdatedAt[m.id] ?? 1))
+          .toList(),
+      'orders': orders
+          .map((o) => o.toJson(_orderUpdatedAt[o.id] ?? 1))
+          .toList(),
+      'modules': modules
+          .where((m) => m.completed || m.score != null)
+          .map((m) => {
+                'id': m.id,
+                'completed': m.completed,
+                'score': m.score,
+                'instructorNotes': m.instructorNotes,
+                'updatedAt': _moduleUpdatedAt[m.id] ?? 1,
+              })
+          .toList(),
+      'corporateRequests': corporateRequests
+          .map((c) => {
+                'id': c.id,
+                'companyName': c.companyName,
+                'contactPhone': c.contactPhone,
+                'driverCount': c.driverCount,
+                'programName': c.programName,
+                'dateLabel': c.dateLabel,
+                'status': c.status,
+                'updatedAt': _corporateUpdatedAt[c.id] ?? 1,
+              })
+          .toList(),
+      'complaints': complaints
+          .map((c) => {
+                'id': c.id,
+                'reporterName': c.reporterName,
+                'targetName': c.targetName,
+                'category': c.category,
+                'message': c.message,
+                'dateLabel': c.dateLabel,
+                'status': c.status,
+                'updatedAt': _complaintUpdatedAt[c.id] ?? 1,
+              })
+          .toList(),
+      'splitConfig': {
+        'mitra': mitraSplitPercent,
+        'lpk': lpkSplitPercent,
+        'platform': platformSplitPercent,
+        'updatedAt': _splitUpdatedAt,
+      },
+    };
+  }
+
+  /// Merges remote snapshot by entity timestamp without clobbering local session state.
+  void mergeSharedSnapshot(Map<String, dynamic> data) {
+    bool changed = false;
+
+    final rawInstructors = data['instructors'];
+    if (rawInstructors is List) {
+      for (final item in rawInstructors) {
+        if (item is! Map) continue;
+        final map = Map<String, dynamic>.from(item);
+        final id = map['id']?.toString() ?? '';
+        if (id.isEmpty) continue;
+        final ts = (map['updatedAt'] as num?)?.toInt() ?? 1;
+        final localTs = _instructorUpdatedAt[id] ?? 0;
+        if (ts > localTs) {
+          final remote = Instructor.fromJson(map);
+          final idx = instructors.indexWhere((i) => i.id == id);
+          if (idx == -1) {
+            instructors.add(remote);
+          } else {
+            instructors[idx] = remote;
+          }
+          _instructorUpdatedAt[id] = ts;
+          if (currentRole == UserRole.mitra &&
+              userName.isNotEmpty &&
+              remote.name.toLowerCase() == userName.toLowerCase()) {
+            mitraTier = remote.tier;
+            if (remote.instructorCode.isNotEmpty) {
+              mitraInstructorCode = remote.instructorCode;
+            }
+          }
+          changed = true;
+        }
+      }
+    }
+
+    final rawPending = data['pendingMitras'];
+    if (rawPending is List) {
+      for (final item in rawPending) {
+        if (item is! Map) continue;
+        final map = Map<String, dynamic>.from(item);
+        final id = map['id']?.toString() ?? '';
+        if (id.isEmpty) continue;
+        final ts = (map['updatedAt'] as num?)?.toInt() ?? 1;
+        final localTs = _pendingMitraUpdatedAt[id] ?? 0;
+        final remote = PendingMitra.fromJson(map);
+        final idx = pendingMitras.indexWhere((m) => m.id == id);
+        final shouldTake = idx == -1 ||
+            ts > localTs ||
+            (remote.status == 'approved' && pendingMitras[idx].status != 'approved');
+        if (shouldTake) {
+          if (idx == -1) {
+            pendingMitras.insert(0, remote);
+          } else {
+            pendingMitras[idx] = remote;
+          }
+          _pendingMitraUpdatedAt[id] = max(ts, localTs);
+          changed = true;
+        }
+      }
+    }
+
+    final rawOrders = data['orders'];
+    if (rawOrders is List) {
+      for (final item in rawOrders) {
+        if (item is! Map) continue;
+        final map = Map<String, dynamic>.from(item);
+        final id = map['id']?.toString() ?? '';
+        if (id.isEmpty) continue;
+        final ts = (map['updatedAt'] as num?)?.toInt() ?? 1;
+        final localTs = _orderUpdatedAt[id] ?? 0;
+        final remote = BookingOrder.fromJson(map);
+        final idx = orders.indexWhere((o) => o.id == id);
+        final shouldTake = idx == -1 ||
+            ts > localTs ||
+            (remote.stage.index > orders[idx].stage.index && orders[idx].stage != TripStage.rejected);
+        if (shouldTake) {
+          if (idx == -1) {
+            orders.insert(0, remote);
+          } else {
+            orders[idx] = remote;
+          }
+          _orderUpdatedAt[id] = max(ts, localTs);
+          changed = true;
+        }
+      }
+    }
+
+    final rawModules = data['modules'];
+    if (rawModules is List) {
+      for (final item in rawModules) {
+        if (item is! Map) continue;
+        final map = Map<String, dynamic>.from(item);
+        final id = map['id']?.toString() ?? '';
+        final ts = (map['updatedAt'] as num?)?.toInt() ?? 1;
+        if (ts > (_moduleUpdatedAt[id] ?? 0)) {
+          final idx = modules.indexWhere((m) => m.id == id);
+          if (idx != -1) {
+            modules[idx] = modules[idx].copyWith(
+              completed: map['completed'] as bool? ?? false,
+              score: (map['score'] as num?)?.toInt(),
+              instructorNotes: map['instructorNotes']?.toString(),
+            );
+            _moduleUpdatedAt[id] = ts;
+            changed = true;
+          }
+        }
+      }
+    }
+
+    final rawCorp = data['corporateRequests'];
+    if (rawCorp is List) {
+      for (final item in rawCorp) {
+        if (item is! Map) continue;
+        final map = Map<String, dynamic>.from(item);
+        final id = map['id']?.toString() ?? '';
+        if (id.isEmpty) continue;
+        final ts = (map['updatedAt'] as num?)?.toInt() ?? 1;
+        if (ts > (_corporateUpdatedAt[id] ?? 0)) {
+          final req = CorporateTrainingRequest(
+            id: id,
+            companyName: map['companyName']?.toString() ?? '-',
+            contactPhone: map['contactPhone']?.toString() ?? '-',
+            driverCount: (map['driverCount'] as num?)?.toInt() ?? 10,
+            programName: map['programName']?.toString() ?? 'Safety Driving',
+            dateLabel: map['dateLabel']?.toString() ?? '-',
+            status: map['status']?.toString() ?? 'pending',
+          );
+          final idx = corporateRequests.indexWhere((c) => c.id == id);
+          if (idx == -1) {
+            corporateRequests.insert(0, req);
+          } else {
+            corporateRequests[idx] = req;
+          }
+          _corporateUpdatedAt[id] = ts;
+          changed = true;
+        }
+      }
+    }
+
+    final rawComplaints = data['complaints'];
+    if (rawComplaints is List) {
+      for (final item in rawComplaints) {
+        if (item is! Map) continue;
+        final map = Map<String, dynamic>.from(item);
+        final id = map['id']?.toString() ?? '';
+        if (id.isEmpty) continue;
+        final ts = (map['updatedAt'] as num?)?.toInt() ?? 1;
+        if (ts > (_complaintUpdatedAt[id] ?? 0)) {
+          final rep = ComplaintReport(
+            id: id,
+            reporterName: map['reporterName']?.toString() ?? 'Siswa',
+            targetName: map['targetName']?.toString() ?? '-',
+            category: map['category']?.toString() ?? 'Kendala',
+            message: map['message']?.toString() ?? '',
+            dateLabel: map['dateLabel']?.toString() ?? 'Baru saja',
+            status: map['status']?.toString() ?? 'open',
+          );
+          final idx = complaints.indexWhere((c) => c.id == id);
+          if (idx == -1) {
+            complaints.insert(0, rep);
+          } else {
+            complaints[idx] = rep;
+          }
+          _complaintUpdatedAt[id] = ts;
+          changed = true;
+        }
+      }
+    }
+
+    final rawSplit = data['splitConfig'];
+    if (rawSplit is Map) {
+      final ts = (rawSplit['updatedAt'] as num?)?.toInt() ?? 0;
+      if (ts > _splitUpdatedAt) {
+        mitraSplitPercent = (rawSplit['mitra'] as num?)?.toInt() ?? mitraSplitPercent;
+        lpkSplitPercent = (rawSplit['lpk'] as num?)?.toInt() ?? lpkSplitPercent;
+        platformSplitPercent = (rawSplit['platform'] as num?)?.toInt() ?? platformSplitPercent;
+        _splitUpdatedAt = ts;
+        changed = true;
+      }
+    }
+
+    if (changed) {
+      notifyListeners();
+    }
+  }
+
+  static int max(int a, int b) => a >= b ? a : b;
 
   int get totalBranchOmzet =>
       orders.where((o) => o.stage != TripStage.rejected).fold<int>(0, (sum, o) => sum + o.totalPrice);

@@ -143,3 +143,27 @@ CREATE POLICY "Bookings viewable by participants or admins." ON public.bookings 
   OR auth.uid() = mitra_id
   OR EXISTS (SELECT 1 FROM public.profiles p WHERE p.id = auth.uid() AND p.role IN ('master', 'lpk_admin'))
 );
+
+-- 10. Shared Cross-App Sync Table (CIJ Driving <-> CIJ Mitra <-> CIJ Master)
+CREATE TABLE IF NOT EXISTS public.cij_shared_state (
+  id TEXT PRIMARY KEY,
+  payload JSONB NOT NULL DEFAULT '{}'::jsonb,
+  updated_at_ms BIGINT NOT NULL DEFAULT 0,
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT TIMEZONE('utc'::text, NOW()) NOT NULL
+);
+
+ALTER TABLE public.cij_shared_state ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Shared state readable by all apps" ON public.cij_shared_state;
+CREATE POLICY "Shared state readable by all apps"
+  ON public.cij_shared_state FOR SELECT USING (true);
+
+DROP POLICY IF EXISTS "Shared state insertable by all apps" ON public.cij_shared_state;
+CREATE POLICY "Shared state insertable by all apps"
+  ON public.cij_shared_state FOR INSERT WITH CHECK (true);
+
+DROP POLICY IF EXISTS "Shared state updatable by all apps" ON public.cij_shared_state;
+CREATE POLICY "Shared state updatable by all apps"
+  ON public.cij_shared_state FOR UPDATE USING (true) WITH CHECK (true);
+
+GRANT SELECT, INSERT, UPDATE ON public.cij_shared_state TO anon, authenticated;

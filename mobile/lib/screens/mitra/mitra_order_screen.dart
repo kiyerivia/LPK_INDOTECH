@@ -15,6 +15,9 @@ class MitraOrderScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isVerifiedInstructor = appState.instructors.any(
+      (i) => i.name.toLowerCase() == appState.userName.toLowerCase(),
+    );
     final pendingOrders = appState.orders.where((o) => o.stage == TripStage.pending).toList();
     final activeTrips = appState.orders
         .where((o) =>
@@ -24,10 +27,13 @@ class MitraOrderScreen extends StatelessWidget {
             o.stage == TripStage.training)
         .toList();
 
-    return SingleChildScrollView(
-      physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 108),
-      child: Column(
+    return RefreshIndicator(
+      onRefresh: appState.refreshSync,
+      color: AppColors.primary,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 108),
+        child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Matte CIJ Driver Status Banner (Solid Doff, No Gradient)
@@ -109,9 +115,11 @@ class MitraOrderScreen extends StatelessWidget {
                               ),
                             ),
                             Text(
-                              appState.mitraIsOnline
-                                  ? 'Menerima order mengemudi dan antar-jemput'
-                                  : 'Aktifkan saat tidak ada order agar mobil tetap menghasilkan',
+                              !isVerifiedInstructor
+                                  ? 'Menunggu verifikasi Admin LPK agar tampil di radar siswa'
+                                  : appState.mitraIsOnline
+                                      ? 'Menerima order mengemudi dan antar-jemput'
+                                      : 'Aktifkan saat tidak ada order agar mobil tetap menghasilkan',
                               style: const TextStyle(color: Colors.white70, fontSize: 10.5),
                             ),
                           ],
@@ -200,7 +208,8 @@ class MitraOrderScreen extends StatelessWidget {
             ...activeTrips.map((trip) => _buildActiveTripCard(context, trip)),
         ],
       ),
-    );
+    ),
+  );
   }
 
   Widget _miniMetric(String label, String val, Color color, IconData icon) {

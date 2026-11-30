@@ -26,6 +26,12 @@ class _SiswaSearchScreenState extends State<SiswaSearchScreen> {
   final _searchCtrl = TextEditingController();
 
   @override
+  void initState() {
+    super.initState();
+    widget.appState.refreshSync();
+  }
+
+  @override
   void dispose() {
     _searchCtrl.dispose();
     super.dispose();
@@ -33,13 +39,14 @@ class _SiswaSearchScreenState extends State<SiswaSearchScreen> {
 
   List<Instructor> get _nearestInstructors {
     final list = widget.appState.instructors.where((i) {
+      final isOnline = i.isOnline;
       final inRadius = i.distanceKm <= _radiusKm;
       final matchTrans = _transmission == 'Semua' || i.transmissions.contains(_transmission);
       final matchQuery = _query.isEmpty ||
           i.name.toLowerCase().contains(_query.toLowerCase()) ||
           i.area.toLowerCase().contains(_query.toLowerCase()) ||
           i.carModel.toLowerCase().contains(_query.toLowerCase());
-      return inRadius && matchTrans && matchQuery;
+      return isOnline && inRadius && matchTrans && matchQuery;
     }).toList()
       ..sort((a, b) => a.distanceKm.compareTo(b.distanceKm));
 

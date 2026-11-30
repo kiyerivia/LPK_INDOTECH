@@ -24,9 +24,12 @@ class SiswaHomeScreen extends StatelessWidget {
     final activeDrivers = appState.instructors.where((i) => i.isOnline).toList()
       ..sort((a, b) => a.distanceKm.compareTo(b.distanceKm));
 
-    return SingleChildScrollView(
-      physics: const BouncingScrollPhysics(),
-      child: Column(
+    return RefreshIndicator(
+      onRefresh: appState.refreshSync,
+      color: AppColors.primary,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+        child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
@@ -333,7 +336,8 @@ class SiswaHomeScreen extends StatelessWidget {
           const SizedBox(height: 108),
         ],
       ),
-    );
+    ),
+  );
   }
 
   Widget _serviceMenu({
