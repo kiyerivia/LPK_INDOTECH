@@ -43,7 +43,7 @@ void main() {
   });
 
   testWidgets(
-    'Full Simulation: Register Driver -> Approve Tier & ID -> Register Siswa -> Book Regular Rp125k -> Escrow Lock -> Finish Course -> Bank Withdrawal Rp90k -> Corporate & Complaint',
+    'Full Simulation: Register Driver -> Approve Tier & ID -> Register Siswa -> Book Regular Rp650k -> Escrow Lock -> Finish Course -> Bank Withdrawal Rp468k -> Corporate & Complaint',
     (tester) async {
       tester.view.physicalSize = const Size(430, 932);
       tester.view.devicePixelRatio = 1.0;
@@ -117,7 +117,7 @@ void main() {
       sharedState.logout();
 
       // =========================================================================
-      // STEP 3: Siswa mendaftar, memesan paket Regular (Rp 125.000 -> Mitra 72% = Rp 90.000)
+      // STEP 3: Siswa mendaftar, memesan paket Regular Manual (Rp 650.000 -> Mitra 72% = Rp 468.000)
       // =========================================================================
       await tester.pumpWidget(UserApp(sharedState: sharedState));
       await tester.pumpAndSettle();
@@ -173,7 +173,7 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
 
-      // Buka tab Cari (Radar) dan booking Andi Pratama (default Populer = Regular Rp 125.000)
+      // Buka tab Cari (Radar) dan booking Andi Pratama (default Populer = Regular Manual 6x Rp 650.000)
       await tester.tap(find.text('Cari'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
@@ -195,11 +195,11 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
-      // Pastikan rincian Rp 125.000 -> Rp 90.000 / Rp 20.000 / Rp 15.000 tampil
-      expect(find.text('Rp 125.000'), findsOneWidget);
-      expect(find.text('Rp 90.000'), findsOneWidget);
-      expect(find.text('Rp 20.000'), findsOneWidget);
-      expect(find.text('Rp 15.000'), findsOneWidget);
+      // Pastikan rincian Rp 650.000 -> Rp 468.000 / Rp 104.000 / Rp 78.000 tampil
+      expect(find.text('Rp 650.000'), findsOneWidget);
+      expect(find.text('Rp 468.000'), findsOneWidget);
+      expect(find.text('Rp 104.000'), findsOneWidget);
+      expect(find.text('Rp 78.000'), findsOneWidget);
 
       await tester.ensureVisible(find.text('Bayar & Order Mitra'));
       await tester.tap(find.text('Bayar & Order Mitra'));
@@ -214,13 +214,13 @@ void main() {
       expect(sharedState.orders.length, 1);
       expect(sharedState.orders.first.studentName, 'Siti Rahma');
       expect(sharedState.orders.first.instructorName, 'Andi Pratama');
-      expect(sharedState.orders.first.totalPrice, 125000);
-      expect(sharedState.orders.first.mitraEarning, 90000);
+      expect(sharedState.orders.first.totalPrice, 650000);
+      expect(sharedState.orders.first.mitraEarning, 468000);
 
       sharedState.logout();
 
       // =========================================================================
-      // STEP 4: Driver login di CIJ Mitra, verifikasi dana Rp 90.000 DITAHAN sebelum selesai
+      // STEP 4: Driver login di CIJ Mitra, verifikasi dana Rp 468.000 DITAHAN sebelum selesai
       // =========================================================================
       await tester.pumpWidget(MitraApp(sharedState: sharedState));
       await tester.pumpAndSettle();
@@ -237,9 +237,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(sharedState.mitraWalletBalance, 0);
-      expect(sharedState.mitraEscrowBalance, 90000);
+      expect(sharedState.mitraEscrowBalance, 468000);
       expect(sharedState.canWithdrawMitraWallet, isFalse);
-      expect(sharedState.withdrawWallet(90000, 'Bank BCA ****4821'), isFalse);
+      expect(sharedState.withdrawWallet(468000, 'Bank BCA ****4821'), isFalse);
       expect(find.text('Dana Ditahan (Kursus Berjalan)'), findsOneWidget);
       expect(find.text('Selesaikan Kursus untuk Cairkan'), findsOneWidget);
 
@@ -259,7 +259,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(sharedState.orders.first.stage, TripStage.accepted);
       expect(sharedState.mitraWalletBalance, 0);
-      expect(sharedState.mitraEscrowBalance, 90000);
+      expect(sharedState.mitraEscrowBalance, 468000);
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
 
@@ -290,16 +290,16 @@ void main() {
 
       expect(sharedState.orders.first.stage, TripStage.completed);
       expect(sharedState.mitraEscrowBalance, 0);
-      expect(sharedState.mitraWalletBalance, 90000);
+      expect(sharedState.mitraWalletBalance, 468000);
       expect(sharedState.canWithdrawMitraWallet, isTrue);
 
       // =========================================================================
-      // STEP 6: Setelah kursus kelar, driver cairkan Rp 90.000 ke rekening bank!
+      // STEP 6: Setelah kursus kelar, driver cairkan Rp 468.000 ke rekening bank!
       // =========================================================================
       await tester.tap(find.text('Dompet'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Rp 90.000'), findsOneWidget);
+      expect(find.text('Rp 468.000'), findsOneWidget);
       expect(find.text('Cairkan ke Rekening Bank'), findsOneWidget);
 
       await tester.tap(find.text('Cairkan ke Rekening Bank'));
@@ -307,12 +307,12 @@ void main() {
 
       await tester.tap(find.text('Bank BCA ****4821'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Cairkan Rp 90.000'));
+      await tester.tap(find.text('Cairkan Rp 468.000'));
       await tester.pumpAndSettle();
 
       expect(sharedState.mitraWalletBalance, 0);
       expect(sharedState.walletTransactions.first.title, 'Pencairan ke Bank BCA ****4821');
-      expect(sharedState.walletTransactions.first.amount, 90000);
+      expect(sharedState.walletTransactions.first.amount, 468000);
       expect(sharedState.walletTransactions.first.isCredit, isFalse);
       expect(find.text('Pencairan ke Bank BCA ****4821'), findsOneWidget);
     },
@@ -397,11 +397,11 @@ void main() {
       syncAll(siswaState);
 
       expect(mitraState.orders.length, 1);
-      expect(masterState.totalBranchOmzet, 125000);
-      expect(mitraState.mitraEscrowBalance, 90000);
+      expect(masterState.totalBranchOmzet, 650000);
+      expect(mitraState.mitraEscrowBalance, 468000);
       expect(mitraState.mitraWalletBalance, 0);
 
-      // 3. Mitra menerima, menyelesaikan kursus, lalu mencairkan Rp 90.000
+      // 3. Mitra menerima, menyelesaikan kursus, lalu mencairkan Rp 468.000
       await tester.pumpWidget(MitraApp(sharedState: mitraState));
       await tester.pumpAndSettle();
       expect(find.text('Demo Siswa CIJ'), findsOneWidget);
@@ -432,14 +432,14 @@ void main() {
 
       syncAll(mitraState);
       expect(siswaState.orders.first.stage, TripStage.completed);
-      expect(mitraState.mitraWalletBalance, 90000);
+      expect(mitraState.mitraWalletBalance, 468000);
       expect(mitraState.canWithdrawMitraWallet, isTrue);
 
       await tester.tap(find.text('Dompet'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Cairkan ke Rekening Bank'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Cairkan Rp 90.000'));
+      await tester.tap(find.text('Cairkan Rp 468.000'));
       await tester.pumpAndSettle();
       expect(mitraState.mitraWalletBalance, 0);
     },

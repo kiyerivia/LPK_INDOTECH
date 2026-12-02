@@ -122,6 +122,64 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Belum ada instruktur tersedia di area ini.'), findsOneWidget);
 
+      // Test interactive floating Package Card Deck: Manual, Matic, Combo, & SIM sheet
+      await tester.ensureVisible(find.text('Pilihan Paket'));
+      await tester.pumpAndSettle();
+      expect(find.text('Pilih Regular'), findsOneWidget);
+      expect(find.text('6x Latihan'), findsWidgets);
+
+      await tester.ensureVisible(find.byKey(const ValueKey('package-pill-PKG-MAN-BASIC')));
+      await tester.tap(find.byKey(const ValueKey('package-pill-PKG-MAN-BASIC')));
+      await tester.pumpAndSettle();
+      expect(find.text('Pilih Basic'), findsOneWidget);
+      expect(find.text('Melancarkan • 4x Latihan'), findsOneWidget);
+      expect(find.text('Pilih Regular'), findsNothing);
+
+      await tester.ensureVisible(find.byKey(const ValueKey('package-pill-PKG-MAN-ADV')));
+      await tester.tap(find.byKey(const ValueKey('package-pill-PKG-MAN-ADV')));
+      await tester.pumpAndSettle();
+      expect(find.text('Pilih Advance'), findsOneWidget);
+      expect(find.text('Rp 1.050.000'), findsOneWidget);
+
+      await tester.ensureVisible(find.byKey(const ValueKey('package-pill-PKG-MAN-MAHIR')));
+      await tester.tap(find.byKey(const ValueKey('package-pill-PKG-MAN-MAHIR')));
+      await tester.pumpAndSettle();
+      expect(find.text('Pilih Mahir'), findsOneWidget);
+      expect(find.text('Rp 1.950.000'), findsOneWidget);
+
+      // Switch to Paket Matic
+      await tester.ensureVisible(find.byKey(const ValueKey('cat-tab-matic')));
+      await tester.tap(find.byKey(const ValueKey('cat-tab-matic')));
+      await tester.pumpAndSettle();
+      expect(find.text('Pilih Regular'), findsOneWidget);
+      expect(find.text('Rp 700.000'), findsOneWidget);
+
+      // Switch to Paket Combo (Combo 1 & Combo 2)
+      await tester.ensureVisible(find.byKey(const ValueKey('cat-tab-combo')));
+      await tester.tap(find.byKey(const ValueKey('cat-tab-combo')));
+      await tester.pumpAndSettle();
+      expect(find.text('Pilih Combo 1'), findsOneWidget);
+      expect(find.text('10x Manual + 5x Matic'), findsWidgets);
+
+      await tester.ensureVisible(find.byKey(const ValueKey('package-pill-PKG-COMBO-2')));
+      await tester.tap(find.byKey(const ValueKey('package-pill-PKG-COMBO-2')));
+      await tester.pumpAndSettle();
+      expect(find.text('Pilih Combo 2'), findsOneWidget);
+      expect(find.text('10x Manual + 10x Matic'), findsWidgets);
+
+      // Open dedicated SIM Training Sheet (all SIM tiers C, A, A Umum, B1, B2)
+      await tester.ensureVisible(find.byKey(const ValueKey('sim-package-cta-button')));
+      await tester.tap(find.byKey(const ValueKey('sim-package-cta-button')));
+      await tester.pumpAndSettle();
+      expect(find.text('Pilih Paket SIM A Pribadi'), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const ValueKey('sim-pill-PKG-SIM-B1')));
+      await tester.tap(find.byKey(const ValueKey('sim-pill-PKG-SIM-B1')));
+      await tester.pumpAndSettle();
+      expect(find.text('Pilih Paket SIM B1 / B1 Umum'), findsOneWidget);
+      expect(find.text('Rp 750.000'), findsWidgets);
+      await tester.tap(find.byKey(const ValueKey('sim-sheet-close')));
+      await tester.pumpAndSettle();
+
       await tester.tap(find.text('Profil'));
       await tester.pumpAndSettle();
       expect(find.text('Rivia Putri'), findsOneWidget);

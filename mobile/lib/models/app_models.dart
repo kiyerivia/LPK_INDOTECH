@@ -239,9 +239,42 @@ class Instructor {
   }
 }
 
+/// Kategori paket pelatihan pada platform CIJ Driving.
+enum PackageCategory { manual, matic, combo, sim }
+
+extension PackageCategoryInfo on PackageCategory {
+  String get label {
+    switch (this) {
+      case PackageCategory.manual:
+        return 'Paket Manual';
+      case PackageCategory.matic:
+        return 'Paket Matic';
+      case PackageCategory.combo:
+        return 'Paket Combo';
+      case PackageCategory.sim:
+        return 'Pelatihan SIM';
+    }
+  }
+
+  String get shortLabel {
+    switch (this) {
+      case PackageCategory.manual:
+        return 'Manual';
+      case PackageCategory.matic:
+        return 'Matic';
+      case PackageCategory.combo:
+        return 'Combo';
+      case PackageCategory.sim:
+        return 'SIM';
+    }
+  }
+}
+
 class DrivingPackage {
   final String id;
   final String name;
+  final PackageCategory category;
+  final String transmissionTag;
   final String durationLabel;
   final String description;
   final int sessions;
@@ -252,6 +285,8 @@ class DrivingPackage {
   const DrivingPackage({
     required this.id,
     required this.name,
+    this.category = PackageCategory.manual,
+    this.transmissionTag = 'Manual (MT)',
     required this.durationLabel,
     required this.description,
     required this.sessions,
@@ -264,6 +299,8 @@ class DrivingPackage {
     return DrivingPackage(
       id: id,
       name: name,
+      category: category,
+      transmissionTag: transmissionTag,
       durationLabel: durationLabel,
       description: description,
       sessions: sessions,
@@ -758,75 +795,265 @@ class AppState extends ChangeNotifier {
 
   final List<Instructor> instructors = [];
 
-  // Tarif per sesi dan paket kursus
+  // Paket pelatihan mengemudi (Manual, Matic, Combo) dan persiapan SIM semua golongan
   final List<DrivingPackage> packages = [
+    // --- PAKET MANUAL ---
     const DrivingPackage(
-      id: 'PKG-TRIAL',
-      name: 'Trial',
-      durationLabel: '60 menit',
-      description: 'Pengenalan kendaraan dan posisi berkendara',
-      sessions: 1,
-      price: 75000,
-      features: [
-        'Durasi 60 menit',
-        'Jemput ke lokasi',
-        'Mobil rem ganda standar LPK',
-      ],
-    ),
-    const DrivingPackage(
-      id: 'PKG-BASIC',
+      id: 'PKG-MAN-BASIC',
       name: 'Basic',
-      durationLabel: '90 menit',
-      description: 'Dasar setir, kopling, gas, dan pengereman',
-      sessions: 1,
-      price: 100000,
+      category: PackageCategory.manual,
+      transmissionTag: 'Manual (MT)',
+      durationLabel: '4x Latihan',
+      description:
+          'Melancarkan olah kopling, perpindahan gigi halus, serta keseimbangan gas-rem hingga percaya diri di jalan.',
+      sessions: 4,
+      price: 450000,
       features: [
-        'Durasi 90 menit',
-        'Jemput ke lokasi',
-        'Evaluasi dasar instruktur',
+        '4x pertemuan terarah @ 120 menit',
+        'Teknik setengah kopling & kontrol setir',
+        'Jemput lokasi + armada rem ganda LPK',
       ],
     ),
     const DrivingPackage(
-      id: 'PKG-REG',
+      id: 'PKG-MAN-REG',
       name: 'Regular',
-      durationLabel: '2 jam',
-      description: 'Latihan jalan raya, tanjakan, dan parkir',
-      sessions: 1,
-      price: 125000,
+      category: PackageCategory.manual,
+      transmissionTag: 'Manual (MT)',
+      durationLabel: '6x Latihan',
+      description:
+          'Membentuk refleks berkendara harian: stop-and-go tanjakan, putar balik aman, serta adaptasi arus kota.',
+      sessions: 6,
+      price: 650000,
       isPopular: true,
       features: [
-        'Durasi 2 jam',
-        'Jemput area Purwokerto',
-        'Rapor nilai per sesi',
+        '6x pertemuan terarah @ 120 menit',
+        'Manuver tanjakan, simpang & arus padat',
+        'Parkir seri-serong & rapor evaluasi LPK',
       ],
     ),
     const DrivingPackage(
-      id: 'PKG-5X',
-      name: 'Paket 5x',
-      durationLabel: '10 jam',
-      description: '5 sesi latihan terstruktur (2 jam per sesi)',
-      sessions: 5,
-      price: 575000,
-      features: [
-        '5 kali pertemuan',
-        'Jadwal fleksibel',
-        'Rapor evaluasi 5 modul',
-      ],
-    ),
-    const DrivingPackage(
-      id: 'PKG-10X',
-      name: 'Paket 10x',
-      durationLabel: '20 jam',
-      description: '10 sesi lengkap + persiapan ujian SIM A',
+      id: 'PKG-MAN-ADV',
+      name: 'Advance',
+      category: PackageCategory.manual,
+      transmissionTag: 'Manual (MT)',
+      durationLabel: '10x Latihan',
+      description:
+          'Pemantapan defensive driving, parkir paralel di ruang sempit, serta penguasaan rute antarkota dan jarak jauh.',
       sessions: 10,
       price: 1050000,
       features: [
-        '10 kali pertemuan',
-        'Simulasi ujian SIM A',
-        'Sertifikat kelulusan LPK',
+        '10x pertemuan intensif @ 120 menit',
+        'Parkir paralel presisi & jalur cepat',
+        'E-Sertifikat Kompetensi LPK Indotech',
+      ],
+    ),
+    const DrivingPackage(
+      id: 'PKG-MAN-MAHIR',
+      name: 'Mahir',
+      category: PackageCategory.manual,
+      transmissionTag: 'Manual (MT)',
+      durationLabel: '20x Latihan',
+      description:
+          'Kurikulum menyeluruh dari nol sampai mandiri penuh: latihan malam, hujan, blind spot tinggi, dan standar driver kerja.',
+      sessions: 20,
+      price: 1950000,
+      features: [
+        '20x pertemuan lengkap @ 120 menit',
+        'Simulasi malam, hujan & medan berat',
+        'E-Sertifikat LPK + simulasi uji SIM A',
+      ],
+    ),
+
+    // --- PAKET MATIC ---
+    const DrivingPackage(
+      id: 'PKG-MAT-BASIC',
+      name: 'Basic',
+      category: PackageCategory.matic,
+      transmissionTag: 'Matic (AT)',
+      durationLabel: '4x Latihan',
+      description:
+          'Adaptasi tuas transmisi otomatis (D-R-N-L), kehalusan pedal di kemacetan, dan teknik pengereman progresif.',
+      sessions: 4,
+      price: 475000,
+      features: [
+        '4x pertemuan matic @ 120 menit',
+        'Kontrol tuas AT/CVT & engine brake',
+        'Jemput lokasi + armada rem ganda LPK',
+      ],
+    ),
+    const DrivingPackage(
+      id: 'PKG-MAT-REG',
+      name: 'Regular',
+      category: PackageCategory.matic,
+      transmissionTag: 'Matic (AT)',
+      durationLabel: '6x Latihan',
+      description:
+          'Pelatihan matic untuk mobilitas kerja dan keluarga: jaga jarak aman, teknik menyalip, dan tanjakan mode L/S.',
+      sessions: 6,
+      price: 700000,
+      isPopular: true,
+      features: [
+        '6x pertemuan matic @ 120 menit',
+        'Tanjakan curam mode L/S tanpa selip',
+        'Parkir spion-kamera & rapor evaluasi',
+      ],
+    ),
+    const DrivingPackage(
+      id: 'PKG-MAT-ADV',
+      name: 'Advance',
+      category: PackageCategory.matic,
+      transmissionTag: 'Matic (AT)',
+      durationLabel: '10x Latihan',
+      description:
+          'Penguasaan matic penuh untuk rute dalam dan luar kota, parkir paralel presisi, serta antisipasi titik buta padat.',
+      sessions: 10,
+      price: 1100000,
+      features: [
+        '10x pertemuan matic @ 120 menit',
+        'Defensive driving & etika jalan raya',
+        'E-Sertifikat Kompetensi LPK Indotech',
+      ],
+    ),
+    const DrivingPackage(
+      id: 'PKG-MAT-MAHIR',
+      name: 'Mahir',
+      category: PackageCategory.matic,
+      transmissionTag: 'Matic (AT)',
+      durationLabel: '20x Latihan',
+      description:
+          'Pembinaan intensif matic dari pemula hingga siap mandiri di segala cuaca, visibilitas malam, dan kebutuhan driver kerja.',
+      sessions: 20,
+      price: 2050000,
+      features: [
+        '20x pertemuan matic @ 120 menit',
+        'Rute malam, hujan & gang sempit',
+        'E-Sertifikat LPK + simulasi uji SIM A',
+      ],
+    ),
+
+    // --- PAKET COMBO (MANUAL + MATIC) ---
+    const DrivingPackage(
+      id: 'PKG-COMBO-1',
+      name: 'Combo 1',
+      category: PackageCategory.combo,
+      transmissionTag: '10x Manual + 5x Matic',
+      durationLabel: '10x Manual + 5x Matic',
+      description:
+          'Kombinasi ideal kuasai kopling manual lebih dulu lalu transisi halus ke transmisi matic untuk dua jenis mobil.',
+      sessions: 15,
+      price: 1500000,
+      isPopular: true,
+      features: [
+        '10x latihan Manual + 5x latihan Matic',
+        'Dua unit armada MT & AT ber-rem ganda',
+        'Rapor evaluasi + Sertifikat LPK',
+      ],
+    ),
+    const DrivingPackage(
+      id: 'PKG-COMBO-2',
+      name: 'Combo 2',
+      category: PackageCategory.combo,
+      transmissionTag: '10x Manual + 10x Matic',
+      durationLabel: '10x Manual + 10x Matic',
+      description:
+          'Paket master dua transmisi seimbang hingga tingkat mahir bagi calon driver profesional dan kebutuhan multi-kendaraan.',
+      sessions: 20,
+      price: 1950000,
+      features: [
+        '10x latihan Manual + 10x latihan Matic',
+        'Full rute kota, tanjakan & jalan cepat',
+        'E-Sertifikat LPK + bimbingan uji SIM',
+      ],
+    ),
+
+    // --- PAKET PELATIHAN SIM (SEMUA GOLONGAN) ---
+    const DrivingPackage(
+      id: 'PKG-SIM-C',
+      name: 'SIM C / C1',
+      category: PackageCategory.sim,
+      transmissionTag: 'Roda Dua & Motor Besar',
+      durationLabel: '3x Latihan',
+      description:
+          'Latihan lintasan ujian praktik Satpas roda dua: keseimbangan angka 8, zig-zag, rem darurat, dan bedah soal teori.',
+      sessions: 3,
+      price: 250000,
+      features: [
+        '3x praktik lintasan uji SIM C/C1',
+        'Bank soal & tryout uji teori Korlantas',
+        'Pendampingan pemberkasan Satpas',
+      ],
+    ),
+    const DrivingPackage(
+      id: 'PKG-SIM-A',
+      name: 'SIM A Pribadi',
+      category: PackageCategory.sim,
+      transmissionTag: 'Mobil Penumpang Pribadi',
+      durationLabel: '4x Latihan',
+      description:
+          'Persiapan terarah menghadapi ujian praktik SIM A di Satpas: parkir seri-paralel, stop tanjakan, dan mundur zig-zag.',
+      sessions: 4,
+      price: 375000,
+      isPopular: true,
+      features: [
+        '4x simulasi lintasan uji Satpas SIM A',
+        'Bedah rambu & tes teori peraturan lalu lintas',
+        'Surat pengantar & E-Sertifikat LPK',
+      ],
+    ),
+    const DrivingPackage(
+      id: 'PKG-SIM-AU',
+      name: 'SIM A Umum',
+      category: PackageCategory.sim,
+      transmissionTag: 'Driver Online & Angkutan',
+      durationLabel: '5x Latihan',
+      description:
+          'Untuk calon pengemudi taksi online, travel, dan angkutan penumpang: standar safety passenger, psikotes, dan praktik SIM A Umum.',
+      sessions: 5,
+      price: 525000,
+      features: [
+        '5x sesi safety & standar driver umum',
+        'Simulasi tes psikologi & kesehatan kerja',
+        'Pendampingan alur pengurusan SIM A Umum',
+      ],
+    ),
+    const DrivingPackage(
+      id: 'PKG-SIM-B1',
+      name: 'SIM B1 / B1 Umum',
+      category: PackageCategory.sim,
+      transmissionTag: 'Niaga, Box & Minibus',
+      durationLabel: '6x Latihan',
+      description:
+          'Pelatihan penguasaan dimensi mobil boks, pikap besar, dan minibus (>3.500 kg): manajemen titik buta, spion, dan muatan aman.',
+      sessions: 6,
+      price: 750000,
+      features: [
+        '6x sesi teknik kendaraan niaga/minibus',
+        'Manuver sudut buta & rem bertahap',
+        'Pendampingan sertifikasi & uji SIM B1',
+      ],
+    ),
+    const DrivingPackage(
+      id: 'PKG-SIM-B2',
+      name: 'SIM B2 / B2 Umum',
+      category: PackageCategory.sim,
+      transmissionTag: 'Truk Berat & Gandengan',
+      durationLabel: '8x Latihan',
+      description:
+          'Pembinaan pengemudi kendaraan berat, truk engkel/tronton, hingga gandengan: wide-turn tikungan, pre-trip check, dan uji SIM B2.',
+      sessions: 8,
+      price: 1150000,
+      features: [
+        '8x sesi kendali berat & anti-jackknife',
+        'Inspeksi pra-jalan & keselamatan logistik',
+        'Pendampingan kompetensi uji SIM B2',
       ],
     ),
   ];
+
+  List<DrivingPackage> packagesByCategory(PackageCategory category) =>
+      packages.where((p) => p.category == category).toList();
+
+  List<DrivingPackage> get simPackages => packagesByCategory(PackageCategory.sim);
 
   final List<BookingOrder> orders = [];
 
@@ -1120,7 +1347,10 @@ class AppState extends ChangeNotifier {
       transmission: transmission,
       packageName: serviceCategory == ServiceCategory.rideTransfer
           ? 'Antar-Jemput'
-          : package.name,
+          : (package.category == PackageCategory.manual ||
+                  package.category == PackageCategory.matic)
+              ? '${package.name} (${package.category.shortLabel})'
+              : package.name,
       date: date,
       timeSlot: timeSlot,
       totalPrice: finalPrice,

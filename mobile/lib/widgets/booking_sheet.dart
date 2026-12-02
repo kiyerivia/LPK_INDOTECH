@@ -21,6 +21,7 @@ class BookingSheet extends StatefulWidget {
 
 class _BookingSheetState extends State<BookingSheet> {
   late DrivingPackage _selectedPkg;
+  late PackageCategory _selectedCategory;
   late String _selectedTransmisi;
   DateTime _selectedDate = DateTime.now().add(const Duration(days: 1));
   String _selectedSlot = '09:00 - 11:00 WIB';
@@ -37,15 +38,32 @@ class _BookingSheetState extends State<BookingSheet> {
 
   final _payments = const ['QRIS Instan', 'Virtual Account BCA', 'GoPay / OVO / DANA'];
 
+  String _resolveTransmissionForPackage(DrivingPackage pkg) {
+    if (pkg.category == PackageCategory.combo || pkg.category == PackageCategory.sim) {
+      return pkg.transmissionTag;
+    }
+    if (pkg.category == PackageCategory.matic) {
+      return widget.instructor.transmissions.firstWhere(
+        (t) => t.toLowerCase().contains('matic'),
+        orElse: () => pkg.transmissionTag,
+      );
+    }
+    return widget.instructor.transmissions.firstWhere(
+      (t) => t.toLowerCase().contains('manual'),
+      orElse: () => widget.instructor.transmissions.first,
+    );
+  }
+
   @override
   void initState() {
     super.initState();
     _selectedPkg = widget.initialPackage ??
         widget.appState.packages.firstWhere(
-          (p) => p.isPopular,
+          (p) => p.category == PackageCategory.manual && p.isPopular,
           orElse: () => widget.appState.packages.first,
         );
-    _selectedTransmisi = widget.instructor.transmissions.first;
+    _selectedCategory = _selectedPkg.category;
+    _selectedTransmisi = _resolveTransmissionForPackage(_selectedPkg);
     _addressCtrl = TextEditingController(
       text: widget.appState.studentAddress.isNotEmpty
           ? widget.appState.studentAddress
@@ -256,6 +274,8 @@ class _BookingSheetState extends State<BookingSheet> {
   }
 
   Widget _buildStepPaket() {
+    final visiblePackages = widget.appState.packagesByCategory(_selectedCategory);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -269,82 +289,205 @@ class _BookingSheetState extends State<BookingSheet> {
           ),
         ),
         const SizedBox(height: 14),
-        const Text('Pilih Transmisi Mobil', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+        const Text('Pilih Kategori & Paket Pelatihan', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
         const SizedBox(height: 8),
-        Row(
-          children: widget.instructor.transmissions.map((t) {
-            final sel = _selectedTransmisi == t;
-            return Expanded(
-              child: GestureDetector(
-                onTap: () => setState(() => _selectedTransmisi = t),
-                child: Container(
-                  margin: const EdgeInsets.only(right: 8),
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  decoration: BoxDecoration(
-                    color: sel ? AppColors.primary.withValues(alpha: 0.12) : Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: sel ? AppColors.primary : AppColors.borderSubtle, width: sel ? 1.5 : 1),
-                  ),
-                  alignment: Alignment.center,
-                  child: Text(
-                    t,
-                    style: TextStyle(
-                      color: sel ? AppColors.primary : AppColors.textSecondary,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 13,
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: PackageCategory.values.map((cat) {
+              final active = _selectedCategory == cat;
+              return Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: GestureDetector(
+                  onTap: () {
+                    final list = widget.appState.packagesByCategory(cat);
+                    if (list.isEmpty) return;
+                    final pick = list.firstWhere(
+                      (p) => p.isPopular,
+                      orElse: () => list.first,
+                    );
+                    setState(() {
+                      _selectedCategory = cat;
+                      _selectedPkg = pick;
+                      _selectedTransmisi = _resolveTransmissionForPackage(pick);
+                    });
+                  },
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: active ? const Color(0xFF282320) : Colors.white,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: active ? const Color(0xFF282320) : AppColors.borderSubtle,
+                      ),
+                    ),
+                    child: Text(
+                      cat.shortLabel,
+                      style: TextStyle(
+                        color: active ? const Color(0xFFF3C64F) : AppColors.textSecondary,
+                        fontWeight: active ? FontWeight.w800 : FontWeight.w600,
+                        fontSize: 11.5,
+                      ),
                     ),
                   ),
                 ),
-              ),
-            );
-          }).toList(),
+              );
+            }).toList(),
+          ),
         ),
-        const SizedBox(height: 14),
-        const Text('Pilih Paket Pelatihan', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
-        const SizedBox(height: 8),
-        ...widget.appState.packages.map((pkg) {
+        const SizedBox(height: 10),
+        ...visiblePackages.map((pkg) {
           final sel = _selectedPkg.id == pkg.id;
+          final subtitle = pkg.category == PackageCategory.combo || pkg.category == PackageCategory.sim
+              ? '${pkg.durationLabel} • ${pkg.transmissionTag}'
+              : '${pkg.durationLabel} • ${pkg.transmissionTag}';
           return GestureDetector(
-            onTap: () => setState(() => _selectedPkg = pkg),
-            child: Container(
+            onTap: () => setState(() {
+              _selectedPkg = pkg;
+              _selectedTransmisi = _resolveTransmissionForPackage(pkg);
+            }),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic,
               margin: const EdgeInsets.only(bottom: 8),
               padding: const EdgeInsets.all(13),
               decoration: BoxDecoration(
-                color: sel ? AppColors.primary.withValues(alpha: 0.08) : Colors.white,
+                color: sel ? const Color(0xFFFFFDF8) : Colors.white,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: sel ? AppColors.primary : AppColors.borderSubtle, width: sel ? 1.5 : 1),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Wrap(
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          spacing: 6,
-                          runSpacing: 4,
-                          children: [
-                            Text(pkg.name, style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.textPrimary, fontSize: 13)),
-                            if (pkg.isPopular)
-                              const StatusPill(label: 'Populer', color: AppColors.amber),
-                          ],
+                border: Border.all(
+                  color: sel ? AppColors.primary : AppColors.borderSubtle,
+                  width: sel ? 1.5 : 1,
+                ),
+                boxShadow: sel
+                    ? [
+                        BoxShadow(
+                          color: AppColors.primary.withValues(alpha: 0.14),
+                          blurRadius: 12,
+                          offset: const Offset(0, 4),
                         ),
-                        const SizedBox(height: 2),
-                        Text('${pkg.durationLabel} (${pkg.sessions}x pertemuan)', style: const TextStyle(color: AppColors.textSecondary, fontSize: 11)),
+                      ]
+                    : null,
+              ),
+              child: AnimatedSize(
+                duration: const Duration(milliseconds: 240),
+                curve: Curves.easeOutCubic,
+                alignment: Alignment.topCenter,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Wrap(
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                spacing: 6,
+                                runSpacing: 4,
+                                children: [
+                                  Text(
+                                    pkg.id.endsWith('BASIC') ? '${pkg.name} / Melancarkan' : pkg.name,
+                                    style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.textPrimary, fontSize: 13.5),
+                                  ),
+                                  if (pkg.isPopular)
+                                    const StatusPill(label: 'Populer', color: AppColors.amber),
+                                ],
+                              ),
+                              const SizedBox(height: 2),
+                              Text(subtitle, style: const TextStyle(color: AppColors.textSecondary, fontSize: 11)),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          formatRupiah(pkg.price),
+                          style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w800, fontSize: 13.5),
+                        ),
                       ],
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    formatRupiah(pkg.price),
-                    style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w800, fontSize: 13),
-                  ),
-                ],
+                    if (sel) ...[
+                      const SizedBox(height: 8),
+                      const Divider(height: 1),
+                      const SizedBox(height: 8),
+                      Text(
+                        pkg.description,
+                        style: const TextStyle(color: AppColors.textSecondary, fontSize: 11.5),
+                      ),
+                      const SizedBox(height: 6),
+                      ...pkg.features.map(
+                        (f) => Padding(
+                          padding: const EdgeInsets.only(bottom: 3),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.check_rounded, size: 13, color: AppColors.primary),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  f,
+                                  style: const TextStyle(color: AppColors.textPrimary, fontSize: 11, fontWeight: FontWeight.w600),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ),
             ),
           );
         }),
+        const SizedBox(height: 10),
+        if (_selectedCategory == PackageCategory.manual || _selectedCategory == PackageCategory.matic) ...[
+          const Text('Unit & Transmisi Armada', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+          const SizedBox(height: 8),
+          Row(
+            children: widget.instructor.transmissions.map((t) {
+              final sel = _selectedTransmisi == t;
+              return Expanded(
+                child: GestureDetector(
+                  onTap: () => setState(() => _selectedTransmisi = t),
+                  child: Container(
+                    margin: const EdgeInsets.only(right: 8),
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    decoration: BoxDecoration(
+                      color: sel ? AppColors.primary.withValues(alpha: 0.12) : Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: sel ? AppColors.primary : AppColors.borderSubtle, width: sel ? 1.5 : 1),
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      t,
+                      style: TextStyle(
+                        color: sel ? AppColors.primary : AppColors.textSecondary,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 12.5,
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        ] else
+          GlassCard(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: Row(
+              children: [
+                const Icon(Icons.verified_outlined, color: AppColors.primary, size: 16),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Program: $_selectedTransmisi',
+                    style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w700, fontSize: 12),
+                  ),
+                ),
+              ],
+            ),
+          ),
       ],
     );
   }

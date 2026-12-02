@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import '../../models/app_models.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/package_card_deck.dart';
+import '../../widgets/sim_training_sheet.dart';
 
-class SiswaHomeScreen extends StatelessWidget {
+class SiswaHomeScreen extends StatefulWidget {
   final AppState appState;
   final VoidCallback onOpenSearch;
   final VoidCallback onOpenSchedule;
@@ -20,9 +22,18 @@ class SiswaHomeScreen extends StatelessWidget {
   });
 
   @override
+  State<SiswaHomeScreen> createState() => _SiswaHomeScreenState();
+}
+
+class _SiswaHomeScreenState extends State<SiswaHomeScreen> {
+  PackageCategory _selectedCategory = PackageCategory.manual;
+
+  @override
   Widget build(BuildContext context) {
+    final appState = widget.appState;
     final activeDrivers = appState.instructors.where((i) => i.isOnline).toList()
       ..sort((a, b) => a.distanceKm.compareTo(b.distanceKm));
+    final categoryPackages = appState.packagesByCategory(_selectedCategory);
 
     return RefreshIndicator(
       onRefresh: appState.refreshSync,
@@ -108,7 +119,7 @@ class SiswaHomeScreen extends StatelessWidget {
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton.icon(
-                    onPressed: onOpenSearch,
+                    onPressed: widget.onOpenSearch,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.white,
                       foregroundColor: AppColors.primary,
@@ -136,7 +147,7 @@ class SiswaHomeScreen extends StatelessWidget {
                 _serviceMenu(
                   icon: Icons.directions_car_rounded,
                   label: 'Belajar Setir',
-                  onTap: onOpenSearch,
+                  onTap: widget.onOpenSearch,
                 ),
                 const SizedBox(width: 8),
                 _serviceMenu(
@@ -154,7 +165,7 @@ class SiswaHomeScreen extends StatelessWidget {
                 _serviceMenu(
                   icon: Icons.badge_rounded,
                   label: 'Program SIM',
-                  onTap: onOpenReport,
+                  onTap: () => _openSimSheet(context, activeDrivers),
                 ),
               ],
             ),
@@ -163,7 +174,7 @@ class SiswaHomeScreen extends StatelessWidget {
           SectionHeader(
             title: 'Instruktur Terdekat',
             actionLabel: 'Lihat Radar',
-            onAction: onOpenSearch,
+            onAction: widget.onOpenSearch,
           ),
           if (activeDrivers.isEmpty)
             const Padding(
@@ -188,7 +199,7 @@ class SiswaHomeScreen extends StatelessWidget {
                 itemBuilder: (_, idx) {
                   final inst = activeDrivers[idx];
                   return GestureDetector(
-                    onTap: () => onBook(inst),
+                    onTap: () => widget.onBook(inst),
                     child: Container(
                       width: 214,
                       margin: const EdgeInsets.only(right: 12, top: 2, bottom: 6),
@@ -272,64 +283,144 @@ class SiswaHomeScreen extends StatelessWidget {
 
           const SectionHeader(title: 'Pilihan Paket'),
           Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.borderSubtle),
+              ),
+              child: Row(
+                children: const [
+                  PackageCategory.manual,
+                  PackageCategory.matic,
+                  PackageCategory.combo,
+                ].map((cat) {
+                  final active = _selectedCategory == cat;
+                  return Expanded(
+                    child: GestureDetector(
+                      key: ValueKey('cat-tab-${cat.name}'),
+                      onTap: () => setState(() => _selectedCategory = cat),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 200),
+                        curve: Curves.easeOutCubic,
+                        padding: const EdgeInsets.symmetric(vertical: 9),
+                        decoration: BoxDecoration(
+                          color: active ? const Color(0xFF282320) : Colors.transparent,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          cat.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: active ? const Color(0xFFF3C64F) : AppColors.textSecondary,
+                            fontSize: 11.5,
+                            fontWeight: active ? FontWeight.w800 : FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
+          ),
+
+          PackageCardDeck(
+            key: ValueKey('deck-${_selectedCategory.name}'),
+            packages: categoryPackages,
+            onSelectPackage: (pkg) => _handlePackageSelected(context, activeDrivers, pkg),
+          ),
+
+          const SizedBox(height: 16),
+
+          // Tombol Khusus Paket Pelatihan SIM (Semua Golongan)
+          Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Column(
-              children: appState.packages.map((pkg) {
-                return GlassCard(
-                  highlight: pkg.isPopular,
-                  margin: const EdgeInsets.only(bottom: 10),
-                  padding: const EdgeInsets.all(14),
-                  onTap: () {
-                    if (activeDrivers.isEmpty) {
-                      onOpenSearch();
-                      return;
-                    }
-                    onBook(activeDrivers.first, pkg);
-                  },
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Wrap(
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              spacing: 6,
-                              runSpacing: 4,
-                              children: [
-                                Text(
-                                  pkg.name,
-                                  style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.textPrimary, fontSize: 14.5),
-                                ),
-                                Text(
-                                  pkg.durationLabel,
-                                  style: const TextStyle(color: AppColors.textMuted, fontSize: 11.5, fontWeight: FontWeight.w600),
-                                ),
-                                if (pkg.isPopular)
-                                  const StatusPill(label: 'Populer', color: AppColors.amber),
-                              ],
-                            ),
-                            const SizedBox(height: 3),
-                            Text(
-                              pkg.description,
-                              style: const TextStyle(color: AppColors.textSecondary, fontSize: 11.5),
-                            ),
-                          ],
-                        ),
+            child: GestureDetector(
+              key: const ValueKey('sim-package-cta-button'),
+              onTap: () => _openSimSheet(context, activeDrivers),
+              child: Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF282320),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: const Color(0xFF423B36)),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.14),
+                      blurRadius: 16,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF3A332F),
+                        borderRadius: BorderRadius.circular(12),
                       ),
-                      const SizedBox(width: 10),
-                      Text(
-                        formatRupiah(pkg.price),
-                        style: const TextStyle(
-                          color: AppColors.primary,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 14,
-                        ),
+                      child: const Icon(Icons.badge_rounded, color: Color(0xFFF3C64F), size: 23),
+                    ),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Paket Pelatihan SIM',
+                            style: TextStyle(
+                              color: Color(0xFFFAF6F0),
+                              fontSize: 14,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          SizedBox(height: 2),
+                          Text(
+                            'Semua golongan: SIM C, A, A Umum, B1 & B2',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: Color(0xFFC2B9B0),
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                );
-              }).toList(),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF3C64F),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'Buka SIM',
+                            style: TextStyle(
+                              color: Color(0xFF1F1D1A),
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          SizedBox(width: 3),
+                          Icon(Icons.arrow_forward_rounded, color: Color(0xFF1F1D1A), size: 13),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
 
@@ -381,6 +472,38 @@ class SiswaHomeScreen extends StatelessWidget {
     );
   }
 
+  void _handlePackageSelected(
+    BuildContext context,
+    List<Instructor> activeDrivers,
+    DrivingPackage pkg,
+  ) {
+    if (activeDrivers.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Paket ${pkg.name} dipilih. Silakan pilih instruktur yang tersedia.'),
+          backgroundColor: AppColors.primary,
+        ),
+      );
+      widget.onOpenSearch();
+      return;
+    }
+    widget.onBook(activeDrivers.first, pkg);
+  }
+
+  void _openSimSheet(BuildContext context, List<Instructor> activeDrivers) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => SimTrainingSheet(
+        appState: widget.appState,
+        onSelectSimPackage: (pkg) => _handlePackageSelected(context, activeDrivers, pkg),
+        onOpenReport: widget.onOpenReport,
+      ),
+    );
+  }
+
   void _openRideSheet(BuildContext context, List<Instructor> activeDrivers) {
     if (activeDrivers.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -393,7 +516,9 @@ class SiswaHomeScreen extends StatelessWidget {
     }
 
     final pickupCtrl = TextEditingController(
-      text: appState.studentAddress.isNotEmpty ? appState.studentAddress : appState.studentLocation,
+      text: widget.appState.studentAddress.isNotEmpty
+          ? widget.appState.studentAddress
+          : widget.appState.studentLocation,
     );
     final destCtrl = TextEditingController();
     Instructor selected = activeDrivers.first;
@@ -435,19 +560,21 @@ class SiswaHomeScreen extends StatelessWidget {
                     onPressed: () {
                       final dest = destCtrl.text.trim();
                       if (dest.isEmpty) return;
-                      appState.createBooking(
+                      widget.appState.createBooking(
                         instructor: selected,
-                        package: appState.packages.first,
+                        package: widget.appState.packages.first,
                         date: DateTime.now(),
                         timeSlot: 'Sekarang',
                         transmission: selected.transmissions.first,
-                        pickupAddress: pickupCtrl.text.trim().isEmpty ? appState.studentLocation : pickupCtrl.text.trim(),
+                        pickupAddress: pickupCtrl.text.trim().isEmpty
+                            ? widget.appState.studentLocation
+                            : pickupCtrl.text.trim(),
                         serviceCategory: ServiceCategory.rideTransfer,
                         destinationAddress: dest,
                         customTotalPrice: 35000,
                       );
                       Navigator.pop(ctx);
-                      onOpenSchedule();
+                      widget.onOpenSchedule();
                     },
                   ),
                 ],
@@ -461,7 +588,7 @@ class SiswaHomeScreen extends StatelessWidget {
 
   void _openCorporateSheet(BuildContext context) {
     final companyCtrl = TextEditingController();
-    final phoneCtrl = TextEditingController(text: appState.userPhone);
+    final phoneCtrl = TextEditingController(text: widget.appState.userPhone);
     final countCtrl = TextEditingController(text: '20');
     String program = 'Safety Driving';
 
@@ -518,7 +645,7 @@ class SiswaHomeScreen extends StatelessWidget {
                       final company = companyCtrl.text.trim();
                       if (company.isEmpty) return;
                       final count = int.tryParse(countCtrl.text.trim()) ?? 20;
-                      appState.submitCorporateTraining(
+                      widget.appState.submitCorporateTraining(
                         companyName: company,
                         contactPhone: phoneCtrl.text.trim().isEmpty ? '-' : phoneCtrl.text.trim(),
                         driverCount: count,
@@ -572,8 +699,8 @@ class SiswaHomeScreen extends StatelessWidget {
                 ),
                 const Text('Pilih Area Lokasi', style: TextStyle(color: AppColors.textPrimary, fontSize: 15, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 10),
-                ...appState.serviceAreas.where((a) => a.active).map((area) {
-                  final selected = appState.studentLocation == area.name;
+                ...widget.appState.serviceAreas.where((a) => a.active).map((area) {
+                  final selected = widget.appState.studentLocation == area.name;
                   return ListTile(
                     dense: true,
                     contentPadding: const EdgeInsets.symmetric(horizontal: 4),
@@ -585,7 +712,7 @@ class SiswaHomeScreen extends StatelessWidget {
                     subtitle: Text('${area.activeDrivers} mitra aktif', style: const TextStyle(color: AppColors.textMuted, fontSize: 11)),
                     trailing: selected ? const Icon(Icons.check_circle_rounded, color: AppColors.emerald) : null,
                     onTap: () {
-                      appState.setStudentLocation(area.name);
+                      widget.appState.setStudentLocation(area.name);
                       Navigator.pop(ctx);
                     },
                   );
