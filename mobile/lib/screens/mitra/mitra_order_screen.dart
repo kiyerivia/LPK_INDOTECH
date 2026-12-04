@@ -76,8 +76,8 @@ class MitraOrderScreen extends StatelessWidget {
                           const SizedBox(height: 2),
                           Text(
                             appState.mitraInstructorCode.isNotEmpty
-                                ? '${appState.mitraTier.label} (${appState.mitraInstructorCode}) - ${appState.mitraCarInfo}'
-                                : '${appState.mitraTier.label} - ${appState.mitraCarInfo}',
+                                ? '${appState.mitraInstructorCode}${appState.mitraReviews > 0 ? ' · ★ ${appState.mitraRating.toStringAsFixed(1)} (${appState.mitraReviews})' : ''} - ${appState.mitraCarInfo}'
+                                : '${appState.mitraReviews > 0 ? '★ ${appState.mitraRating.toStringAsFixed(1)} (${appState.mitraReviews}) - ' : ''}${appState.mitraCarInfo}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(color: Colors.white70, fontSize: 11.5),
@@ -118,7 +118,7 @@ class MitraOrderScreen extends StatelessWidget {
                               !isVerifiedInstructor
                                   ? 'Menunggu verifikasi Admin LPK agar tampil di radar siswa'
                                   : appState.mitraIsOnline
-                                      ? 'Menerima order mengemudi dan antar-jemput'
+                                      ? 'Menerima order kursus setir & uji sertifikat'
                                       : 'Aktifkan saat tidak ada order agar mobil tetap menghasilkan',
                               style: const TextStyle(color: Colors.white70, fontSize: 10.5),
                             ),
@@ -152,6 +152,9 @@ class MitraOrderScreen extends StatelessWidget {
               ),
             ],
           ),
+
+          const SizedBox(height: 12),
+          _buildMitraRadarCard(appState, isVerifiedInstructor),
 
           const SizedBox(height: 16),
 
@@ -212,6 +215,126 @@ class MitraOrderScreen extends StatelessWidget {
   );
   }
 
+  Widget _buildMitraRadarCard(AppState appState, bool isVerifiedInstructor) {
+    final activeOnRadar = appState.mitraIsOnline && isVerifiedInstructor;
+    final areaLabel = appState.mitraServiceAreas.isNotEmpty
+        ? appState.mitraServiceAreas.first
+        : 'Purwokerto Utara';
+
+    return GlassCard(
+      padding: const EdgeInsets.all(14),
+      highlight: activeOnRadar,
+      highlightColor: AppColors.emerald,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.radar_rounded,
+                color: activeOnRadar ? AppColors.emerald : AppColors.textMuted,
+                size: 18,
+              ),
+              const SizedBox(width: 6),
+              const Expanded(
+                child: Text(
+                  'Radar Siaran Mitra',
+                  style: TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              StatusPill(
+                label: activeOnRadar
+                    ? 'Aktif di Radar Siswa'
+                    : isVerifiedInstructor
+                        ? 'Radar Nonaktif'
+                        : 'Menunggu Verifikasi',
+                color: activeOnRadar ? AppColors.emerald : AppColors.textMuted,
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Container(
+            height: 112,
+            width: double.infinity,
+            decoration: BoxDecoration(
+              color: activeOnRadar ? const Color(0xFFECFDF5) : AppColors.backgroundAlt,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: activeOnRadar
+                    ? AppColors.emerald.withValues(alpha: 0.35)
+                    : AppColors.borderSubtle,
+              ),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: CustomPaint(
+                painter: _StaticMitraRadarPainter(active: activeOnRadar),
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: activeOnRadar ? AppColors.emerald : const Color(0xFF57534E),
+                          borderRadius: BorderRadius.circular(18),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.14),
+                              blurRadius: 8,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.directions_car_rounded, color: Colors.white, size: 14),
+                            const SizedBox(width: 5),
+                            Text(
+                              appState.userName.isNotEmpty ? appState.userName : 'Mitra Driver',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.92),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          activeOnRadar
+                              ? '$areaLabel · Radius ${appState.mitraServiceRadius.toInt()} km'
+                              : 'Aktifkan Online agar tampil di Radar Siswa',
+                          style: TextStyle(
+                            color: activeOnRadar ? AppColors.emerald : AppColors.textSecondary,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _miniMetric(String label, String val, Color color, IconData icon) {
     return Expanded(
       child: GlassCard(
@@ -262,7 +385,7 @@ class MitraOrderScreen extends StatelessWidget {
               Flexible(
                 child: StatusPill(
                   label: order.serviceCategory.label,
-                  color: order.serviceCategory == ServiceCategory.rideTransfer
+                  color: order.serviceCategory == ServiceCategory.certificationTest
                       ? AppColors.amber
                       : AppColors.primary,
                 ),
@@ -396,4 +519,28 @@ class MitraOrderScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+class _StaticMitraRadarPainter extends CustomPainter {
+  final bool active;
+
+  const _StaticMitraRadarPainter({required this.active});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final ringPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.1
+      ..color = (active ? AppColors.emerald : AppColors.textMuted).withValues(alpha: active ? 0.22 : 0.14);
+
+    for (final r in [22.0, 42.0, 62.0]) {
+      canvas.drawCircle(center, r, ringPaint);
+    }
+    canvas.drawLine(Offset(0, center.dy), Offset(size.width, center.dy), ringPaint);
+    canvas.drawLine(Offset(center.dx, 0), Offset(center.dx, size.height), ringPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _StaticMitraRadarPainter oldDelegate) => oldDelegate.active != active;
 }

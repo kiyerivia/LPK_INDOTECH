@@ -6,54 +6,16 @@ enum UserRole { siswa, mitra, admin }
 
 enum AppFlavor { user, mitra, console, portal }
 
-/// 3 jenjang instruktur LPK sesuai standar pelatihan dan rekam jejak.
-enum InstructorTier { bronze, silver, gold }
-
-extension InstructorTierInfo on InstructorTier {
-  String get label {
-    switch (this) {
-      case InstructorTier.bronze:
-        return 'Bronze';
-      case InstructorTier.silver:
-        return 'Silver';
-      case InstructorTier.gold:
-        return 'Gold';
-    }
-  }
-
-  String get roleTitle {
-    switch (this) {
-      case InstructorTier.bronze:
-        return 'Calon Instruktur';
-      case InstructorTier.silver:
-        return 'Instruktur';
-      case InstructorTier.gold:
-        return 'Instruktur Senior';
-    }
-  }
-
-  String get requirement {
-    switch (this) {
-      case InstructorTier.bronze:
-        return 'Driver aktif + SIM A';
-      case InstructorTier.silver:
-        return 'Lulus pelatihan LPK';
-      case InstructorTier.gold:
-        return 'Berpengalaman + rating tinggi';
-    }
-  }
-}
-
 /// Jenis order yang diterima oleh mitra di lapangan.
-enum ServiceCategory { drivingCourse, rideTransfer }
+enum ServiceCategory { drivingCourse, certificationTest }
 
 extension ServiceCategoryInfo on ServiceCategory {
   String get label {
     switch (this) {
       case ServiceCategory.drivingCourse:
         return 'Belajar Mengemudi';
-      case ServiceCategory.rideTransfer:
-        return 'Antar-Jemput';
+      case ServiceCategory.certificationTest:
+        return 'Uji & Sertifikat';
     }
   }
 }
@@ -112,7 +74,6 @@ enum TripStage {
 class Instructor {
   final String id;
   final String instructorCode;
-  final InstructorTier tier;
   final String name;
   final String initial;
   final String originDriver;
@@ -134,7 +95,6 @@ class Instructor {
   const Instructor({
     required this.id,
     this.instructorCode = '',
-    this.tier = InstructorTier.silver,
     required this.name,
     required this.initial,
     required this.originDriver,
@@ -155,26 +115,27 @@ class Instructor {
   });
 
   Instructor copyWith({
-    InstructorTier? tier,
     String? instructorCode,
+    double? rating,
+    int? reviews,
+    int? sessionsCompleted,
     bool? isOnline,
   }) {
     return Instructor(
       id: id,
       instructorCode: instructorCode ?? this.instructorCode,
-      tier: tier ?? this.tier,
       name: name,
       initial: initial,
       originDriver: originDriver,
       carModel: carModel,
       plateNumber: plateNumber,
-      rating: rating,
-      reviews: reviews,
+      rating: rating ?? this.rating,
+      reviews: reviews ?? this.reviews,
       distanceKm: distanceKm,
       etaMinutes: etaMinutes,
       transmissions: transmissions,
       experienceYears: experienceYears,
-      sessionsCompleted: sessionsCompleted,
+      sessionsCompleted: sessionsCompleted ?? this.sessionsCompleted,
       area: area,
       isOnline: isOnline ?? this.isOnline,
       dualBrakeVerified: dualBrakeVerified,
@@ -186,7 +147,6 @@ class Instructor {
   Map<String, dynamic> toJson(int updatedAt) => {
         'id': id,
         'instructorCode': instructorCode,
-        'tier': tier.name,
         'name': name,
         'initial': initial,
         'originDriver': originDriver,
@@ -208,22 +168,16 @@ class Instructor {
       };
 
   static Instructor fromJson(Map<String, dynamic> json) {
-    final tierName = (json['tier'] as String? ?? 'silver');
-    final tier = InstructorTier.values.firstWhere(
-      (t) => t.name == tierName,
-      orElse: () => InstructorTier.silver,
-    );
     return Instructor(
       id: json['id']?.toString() ?? '',
       instructorCode: json['instructorCode']?.toString() ?? '',
-      tier: tier,
       name: json['name']?.toString() ?? 'Instruktur',
       initial: json['initial']?.toString() ?? 'I',
-      originDriver: json['originDriver']?.toString() ?? 'Instruktur',
+      originDriver: json['originDriver']?.toString() ?? 'Instruktur LPK',
       carModel: json['carModel']?.toString() ?? 'Kendaraan LPK',
       plateNumber: json['plateNumber']?.toString() ?? '-',
-      rating: (json['rating'] as num?)?.toDouble() ?? 5.0,
-      reviews: (json['reviews'] as num?)?.toInt() ?? 1,
+      rating: (json['rating'] as num?)?.toDouble() ?? 0.0,
+      reviews: (json['reviews'] as num?)?.toInt() ?? 0,
       distanceKm: (json['distanceKm'] as num?)?.toDouble() ?? 2.5,
       etaMinutes: (json['etaMinutes'] as num?)?.toInt() ?? 8,
       transmissions: (json['transmissions'] as List?)?.map((e) => e.toString()).toList() ??
@@ -276,6 +230,7 @@ class DrivingPackage {
   final PackageCategory category;
   final String transmissionTag;
   final String durationLabel;
+  final String cardSummary;
   final String description;
   final int sessions;
   final int price;
@@ -288,6 +243,7 @@ class DrivingPackage {
     this.category = PackageCategory.manual,
     this.transmissionTag = 'Manual (MT)',
     required this.durationLabel,
+    this.cardSummary = '',
     required this.description,
     required this.sessions,
     required this.price,
@@ -302,6 +258,7 @@ class DrivingPackage {
       category: category,
       transmissionTag: transmissionTag,
       durationLabel: durationLabel,
+      cardSummary: cardSummary,
       description: description,
       sessions: sessions,
       price: price ?? this.price,
@@ -331,6 +288,7 @@ class BookingOrder {
   final int sessionIndex;
   final int totalSessions;
   final TripStage stage;
+  final int? studentRating;
 
   const BookingOrder({
     required this.id,
@@ -352,9 +310,10 @@ class BookingOrder {
     required this.sessionIndex,
     required this.totalSessions,
     required this.stage,
+    this.studentRating,
   });
 
-  BookingOrder copyWith({TripStage? stage}) {
+  BookingOrder copyWith({TripStage? stage, int? studentRating}) {
     return BookingOrder(
       id: id,
       serviceCategory: serviceCategory,
@@ -375,6 +334,7 @@ class BookingOrder {
       sessionIndex: sessionIndex,
       totalSessions: totalSessions,
       stage: stage ?? this.stage,
+      studentRating: studentRating ?? this.studentRating,
     );
   }
 
@@ -398,6 +358,7 @@ class BookingOrder {
         'sessionIndex': sessionIndex,
         'totalSessions': totalSessions,
         'stage': stage.name,
+        'studentRating': studentRating,
         'updatedAt': updatedAt,
       };
 
@@ -430,6 +391,7 @@ class BookingOrder {
         (s) => s.name == stageName,
         orElse: () => TripStage.pending,
       ),
+      studentRating: (json['studentRating'] as num?)?.toInt(),
     );
   }
 }
@@ -475,7 +437,6 @@ class PendingMitra {
   final String simType;
   final String carInfo;
   final String area;
-  final InstructorTier tier;
   final String instructorCode;
   final bool ktpUploaded;
   final bool simUploaded;
@@ -492,7 +453,6 @@ class PendingMitra {
     required this.simType,
     required this.carInfo,
     required this.area,
-    this.tier = InstructorTier.bronze,
     this.instructorCode = '',
     this.ktpUploaded = true,
     this.simUploaded = true,
@@ -504,7 +464,6 @@ class PendingMitra {
 
   PendingMitra copyWith({
     String? status,
-    InstructorTier? tier,
     String? instructorCode,
     bool? safetyTrainingPassed,
   }) {
@@ -516,7 +475,6 @@ class PendingMitra {
       simType: simType,
       carInfo: carInfo,
       area: area,
-      tier: tier ?? this.tier,
       instructorCode: instructorCode ?? this.instructorCode,
       ktpUploaded: ktpUploaded,
       simUploaded: simUploaded,
@@ -535,7 +493,6 @@ class PendingMitra {
         'simType': simType,
         'carInfo': carInfo,
         'area': area,
-        'tier': tier.name,
         'instructorCode': instructorCode,
         'ktpUploaded': ktpUploaded,
         'simUploaded': simUploaded,
@@ -547,19 +504,14 @@ class PendingMitra {
       };
 
   static PendingMitra fromJson(Map<String, dynamic> json) {
-    final tierName = json['tier']?.toString() ?? 'bronze';
     return PendingMitra(
       id: json['id']?.toString() ?? '',
       name: json['name']?.toString() ?? 'Mitra',
       phone: json['phone']?.toString() ?? '-',
-      driverBackground: json['driverBackground']?.toString() ?? 'Calon Instruktur',
+      driverBackground: json['driverBackground']?.toString() ?? 'Instruktur LPK',
       simType: json['simType']?.toString() ?? 'SIM A Aktif',
       carInfo: json['carInfo']?.toString() ?? '-',
       area: json['area']?.toString() ?? 'Purwokerto Utara',
-      tier: InstructorTier.values.firstWhere(
-        (t) => t.name == tierName,
-        orElse: () => InstructorTier.bronze,
-      ),
       instructorCode: json['instructorCode']?.toString() ?? '',
       ktpUploaded: json['ktpUploaded'] as bool? ?? true,
       simUploaded: json['simUploaded'] as bool? ?? true,
@@ -789,9 +741,19 @@ class AppState extends ChangeNotifier {
   List<String> mitraServiceAreas = ['Purwokerto Utara'];
   String mitraCarInfo = 'Belum ada armada terdaftar';
   String mitraInstructorCode = '';
-  InstructorTier mitraTier = InstructorTier.bronze;
   int mitraWalletBalance = 0;
   int mitraMonthlySessions = 0;
+
+  Instructor? get currentMitraInstructor {
+    if (userName.isEmpty) return null;
+    final idx = instructors.indexWhere(
+      (i) => i.name.toLowerCase() == userName.toLowerCase(),
+    );
+    return idx == -1 ? null : instructors[idx];
+  }
+
+  double get mitraRating => currentMitraInstructor?.rating ?? 0.0;
+  int get mitraReviews => currentMitraInstructor?.reviews ?? 0;
 
   final List<Instructor> instructors = [];
 
@@ -804,14 +766,15 @@ class AppState extends ChangeNotifier {
       category: PackageCategory.manual,
       transmissionTag: 'Manual (MT)',
       durationLabel: '4x Latihan',
+      cardSummary: 'Olah kopling, perpindahan gigi halus, dan kendali setir yang aman.',
       description:
-          'Melancarkan olah kopling, perpindahan gigi halus, serta keseimbangan gas-rem hingga percaya diri di jalan.',
+          'Program dasar bagi pemula untuk melancarkan olah kopling, perpindahan persneling halus, keseimbangan gas-rem, serta kontrol kemudi di jalan beraspal dengan pendampingan instruktur berstandar LPK.',
       sessions: 4,
       price: 450000,
       features: [
-        '4x pertemuan terarah @ 120 menit',
-        'Teknik setengah kopling & kontrol setir',
-        'Jemput lokasi + armada rem ganda LPK',
+        '4x latihan (@ 120 menit)',
+        'Teknik kopling & kendali setir',
+        'Jemput lokasi + armada rem ganda',
       ],
     ),
     const DrivingPackage(
@@ -820,15 +783,16 @@ class AppState extends ChangeNotifier {
       category: PackageCategory.manual,
       transmissionTag: 'Manual (MT)',
       durationLabel: '6x Latihan',
+      cardSummary: 'Refleks harian di tanjakan, putar balik, dan arus lalu lintas kota.',
       description:
-          'Membentuk refleks berkendara harian: stop-and-go tanjakan, putar balik aman, serta adaptasi arus kota.',
+          'Kurikulum menengah untuk membentuk refleks berkendara harian di jalan raya: teknik stop-and-go di tanjakan, putar balik aman, parkir seri-serong, dan adaptasi kepadatan lalu lintas kota.',
       sessions: 6,
       price: 650000,
       isPopular: true,
       features: [
-        '6x pertemuan terarah @ 120 menit',
-        'Manuver tanjakan, simpang & arus padat',
-        'Parkir seri-serong & rapor evaluasi LPK',
+        '6x latihan (@ 120 menit)',
+        'Tanjakan & arus padat kota',
+        'Parkir seri & rapor evaluasi LPK',
       ],
     ),
     const DrivingPackage(
@@ -837,14 +801,15 @@ class AppState extends ChangeNotifier {
       category: PackageCategory.manual,
       transmissionTag: 'Manual (MT)',
       durationLabel: '10x Latihan',
+      cardSummary: 'Defensive driving, parkir paralel sempit, dan rute antarkota.',
       description:
-          'Pemantapan defensive driving, parkir paralel di ruang sempit, serta penguasaan rute antarkota dan jarak jauh.',
+          'Pemantapan teknik defensive driving, parkir paralel ruang sempit, pengendalian kecepatan di jalur cepat/tol, serta efisiensi berkendara jarak jauh lengkap dengan E-Sertifikat Kompetensi LPK.',
       sessions: 10,
       price: 1050000,
       features: [
-        '10x pertemuan intensif @ 120 menit',
-        'Parkir paralel presisi & jalur cepat',
-        'E-Sertifikat Kompetensi LPK Indotech',
+        '10x latihan (@ 120 menit)',
+        'Parkir paralel & rute antarkota',
+        'E-Sertifikat Kompetensi LPK',
       ],
     ),
     const DrivingPackage(
@@ -853,14 +818,15 @@ class AppState extends ChangeNotifier {
       category: PackageCategory.manual,
       transmissionTag: 'Manual (MT)',
       durationLabel: '20x Latihan',
+      cardSummary: 'Kurikulum intensif sampai mandiri penuh di segala kondisi jalan.',
       description:
-          'Kurikulum menyeluruh dari nol sampai mandiri penuh: latihan malam, hujan, blind spot tinggi, dan standar driver kerja.',
+          'Pembinaan intensif dari nol hingga mahir mandiri penuh: simulasi berkendara malam hari, kondisi hujan, manajemen titik buta tinggi, rute ekstrem, dan standar kelayakan driver profesional.',
       sessions: 20,
       price: 1950000,
       features: [
-        '20x pertemuan lengkap @ 120 menit',
-        'Simulasi malam, hujan & medan berat',
-        'E-Sertifikat LPK + simulasi uji SIM A',
+        '20x latihan (@ 120 menit)',
+        'Simulasi malam, hujan & tanjakan',
+        'E-Sertifikat + persiapan SIM A',
       ],
     ),
 
@@ -871,14 +837,15 @@ class AppState extends ChangeNotifier {
       category: PackageCategory.matic,
       transmissionTag: 'Matic (AT)',
       durationLabel: '4x Latihan',
+      cardSummary: 'Adaptasi tuas otomatis D-R-N-L dan pengereman halus di kemacetan.',
       description:
-          'Adaptasi tuas transmisi otomatis (D-R-N-L), kehalusan pedal di kemacetan, dan teknik pengereman progresif.',
+          'Program awal mengenal karakter transmisi otomatis AT/CVT, koordinasi pedal kanan yang presisi, penggunaan tuas D-R-N-L, serta teknik pengereman lembut agar nyaman di kemacetan.',
       sessions: 4,
       price: 475000,
       features: [
-        '4x pertemuan matic @ 120 menit',
-        'Kontrol tuas AT/CVT & engine brake',
-        'Jemput lokasi + armada rem ganda LPK',
+        '4x latihan (@ 120 menit)',
+        'Tuas AT/CVT & engine brake',
+        'Jemput lokasi + armada rem ganda',
       ],
     ),
     const DrivingPackage(
@@ -887,15 +854,16 @@ class AppState extends ChangeNotifier {
       category: PackageCategory.matic,
       transmissionTag: 'Matic (AT)',
       durationLabel: '6x Latihan',
+      cardSummary: 'Mobilitas harian matic, kontrol tanjakan mode L/S, dan salip aman.',
       description:
-          'Pelatihan matic untuk mobilitas kerja dan keluarga: jaga jarak aman, teknik menyalip, dan tanjakan mode L/S.',
+          'Pelatihan matic untuk mobilitas kerja maupun keluarga: menjaga jarak aman di arus padat, manuver mendahului, kontrol tanjakan curam mode L/S tanpa selip, serta parkir spion dan kamera mundur.',
       sessions: 6,
       price: 700000,
       isPopular: true,
       features: [
-        '6x pertemuan matic @ 120 menit',
-        'Tanjakan curam mode L/S tanpa selip',
-        'Parkir spion-kamera & rapor evaluasi',
+        '6x latihan (@ 120 menit)',
+        'Tanjakan mode L/S tanpa selip',
+        'Parkir spion & rapor evaluasi LPK',
       ],
     ),
     const DrivingPackage(
@@ -904,14 +872,15 @@ class AppState extends ChangeNotifier {
       category: PackageCategory.matic,
       transmissionTag: 'Matic (AT)',
       durationLabel: '10x Latihan',
+      cardSummary: 'Penguasaan matic penuh untuk rute kota, paralel, dan jalur cepat.',
       description:
-          'Penguasaan matic penuh untuk rute dalam dan luar kota, parkir paralel presisi, serta antisipasi titik buta padat.',
+          'Penguasaan kendaraan matic untuk perjalanan dalam dan luar kota: teknik parkir paralel di area terbatas, membaca blind spot lalu lintas padat, etika jalan raya, hingga rute kecepatan tinggi.',
       sessions: 10,
       price: 1100000,
       features: [
-        '10x pertemuan matic @ 120 menit',
-        'Defensive driving & etika jalan raya',
-        'E-Sertifikat Kompetensi LPK Indotech',
+        '10x latihan (@ 120 menit)',
+        'Defensive driving & rute tol',
+        'E-Sertifikat Kompetensi LPK',
       ],
     ),
     const DrivingPackage(
@@ -920,14 +889,15 @@ class AppState extends ChangeNotifier {
       category: PackageCategory.matic,
       transmissionTag: 'Matic (AT)',
       durationLabel: '20x Latihan',
+      cardSummary: 'Pembinaan matic menyeluruh hingga siap berkendara profesional.',
       description:
-          'Pembinaan intensif matic dari pemula hingga siap mandiri di segala cuaca, visibilitas malam, dan kebutuhan driver kerja.',
+          'Program komprehensif transmisi matic dari pemula hingga siap mandiri dalam segala cuaca, berkendara malam hari, jalan lingkungan sempit, serta standar kerja driver eksekutif maupun keluarga.',
       sessions: 20,
       price: 2050000,
       features: [
-        '20x pertemuan matic @ 120 menit',
+        '20x latihan (@ 120 menit)',
         'Rute malam, hujan & gang sempit',
-        'E-Sertifikat LPK + simulasi uji SIM A',
+        'E-Sertifikat + persiapan SIM A',
       ],
     ),
 
@@ -938,15 +908,16 @@ class AppState extends ChangeNotifier {
       category: PackageCategory.combo,
       transmissionTag: '10x Manual + 5x Matic',
       durationLabel: '10x Manual + 5x Matic',
+      cardSummary: 'Kuasai 10x transmisi Manual lebih dulu, lalu adaptasi 5x Matic.',
       description:
-          'Kombinasi ideal kuasai kopling manual lebih dulu lalu transisi halus ke transmisi matic untuk dua jenis mobil.',
+          'Kombinasi terstruktur menguasai mekanik kopling manual sebanyak 10 sesi terlebih dahulu lalu bertransisi ke 5 sesi transmisi matic sehingga mahir membawa dua tipe kendaraan sekaligus.',
       sessions: 15,
       price: 1500000,
       isPopular: true,
       features: [
-        '10x latihan Manual + 5x latihan Matic',
-        'Dua unit armada MT & AT ber-rem ganda',
-        'Rapor evaluasi + Sertifikat LPK',
+        '10x Manual + 5x Matic (15 sesi)',
+        'Armada MT & AT ber-rem ganda',
+        'Rapor evaluasi + sertifikat LPK',
       ],
     ),
     const DrivingPackage(
@@ -955,14 +926,15 @@ class AppState extends ChangeNotifier {
       category: PackageCategory.combo,
       transmissionTag: '10x Manual + 10x Matic',
       durationLabel: '10x Manual + 10x Matic',
+      cardSummary: 'Master dua transmisi seimbang: 10x Manual dan 10x Matic.',
       description:
-          'Paket master dua transmisi seimbang hingga tingkat mahir bagi calon driver profesional dan kebutuhan multi-kendaraan.',
+          'Paket master dua transmisi seimbang (10 sesi Manual dan 10 sesi Matic) hingga tingkat mahir di rute kota, tanjakan ekstrem, dan jalan cepat. Cocok untuk calon driver profesional dan keluarga multi-mobil.',
       sessions: 20,
       price: 1950000,
       features: [
-        '10x latihan Manual + 10x latihan Matic',
-        'Full rute kota, tanjakan & jalan cepat',
-        'E-Sertifikat LPK + bimbingan uji SIM',
+        '10x Manual + 10x Matic (20 sesi)',
+        'Rute kota, tanjakan & jalan cepat',
+        'E-Sertifikat + bimbingan uji SIM',
       ],
     ),
 
@@ -1127,9 +1099,9 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  bool _isBuiltInDemoOrDefaultMitra(String email) {
+  bool _isVerifiedSeedMitra(String email) {
     final clean = email.trim().toLowerCase();
-    return clean == 'demo.mitra@cij.id' || clean == 'mitra@lpk-cij.id';
+    return clean == 'mitra@lpk-cij.id';
   }
 
   void _ensureVerifiedMitraInstructor({
@@ -1143,7 +1115,6 @@ class AppState extends ChangeNotifier {
     if (existingIdx != -1) {
       final inst = instructors[existingIdx];
       mitraCarInfo = '${inst.carModel} - ${inst.plateNumber}';
-      mitraTier = inst.tier;
       if (inst.instructorCode.isNotEmpty) {
         mitraInstructorCode = inst.instructorCode;
       }
@@ -1154,28 +1125,26 @@ class AppState extends ChangeNotifier {
       return;
     }
 
-    if (!_isBuiltInDemoOrDefaultMitra(email)) return;
+    if (!_isVerifiedSeedMitra(email)) return;
 
-    final isDemo = email.trim().toLowerCase() == 'demo.mitra@cij.id';
     final inst = Instructor(
-      id: isDemo ? 'MIT-DEMO' : 'MIT-001',
-      instructorCode: isDemo ? 'INS-DEMO' : 'INS-001',
-      tier: isDemo ? InstructorTier.silver : InstructorTier.gold,
+      id: 'MIT-001',
+      instructorCode: 'INS-001',
       name: name,
       initial: name.trim().isNotEmpty
           ? name.trim().split(' ').take(2).map((w) => w[0].toUpperCase()).join()
           : 'M',
-      originDriver: isDemo ? 'Instruktur Demo LPK' : 'Instruktur Senior LPK',
-      carModel: isDemo ? 'Toyota Avanza' : 'Daihatsu Xenia',
-      plateNumber: isDemo ? 'R 1842 BS' : 'R 1029 AB',
-      rating: 5.0,
-      reviews: 1,
-      distanceKm: 2.4,
-      etaMinutes: 8,
+      originDriver: 'Instruktur Terverifikasi LPK',
+      carModel: 'Daihatsu Xenia',
+      plateNumber: 'R 1029 AB',
+      rating: 4.9,
+      reviews: 8,
+      distanceKm: 1.8,
+      etaMinutes: 6,
       transmissions: const ['Manual', 'Matic'],
-      experienceYears: isDemo ? 3 : 6,
-      sessionsCompleted: 0,
-      area: isDemo ? 'Purwokerto Utara' : 'Purwokerto Timur',
+      experienceYears: 6,
+      sessionsCompleted: 8,
+      area: 'Purwokerto Utara',
       isOnline: online,
       dualBrakeVerified: true,
       mapX: 0.46,
@@ -1184,7 +1153,6 @@ class AppState extends ChangeNotifier {
     instructors.add(inst);
     _instructorUpdatedAt[inst.id] = _nextTs();
     mitraCarInfo = '${inst.carModel} - ${inst.plateNumber}';
-    mitraTier = inst.tier;
     mitraInstructorCode = inst.instructorCode;
   }
 
@@ -1212,7 +1180,6 @@ class AppState extends ChangeNotifier {
       if (matchingPending.isNotEmpty) {
         final pm = matchingPending.first;
         mitraCarInfo = pm.carInfo;
-        mitraTier = pm.tier;
         if (pm.instructorCode.isNotEmpty) {
           mitraInstructorCode = pm.instructorCode;
         }
@@ -1296,7 +1263,7 @@ class AppState extends ChangeNotifier {
         updatedAny = true;
       }
     }
-    if (!updatedAny && userName.isNotEmpty && _isBuiltInDemoOrDefaultMitra(userEmail)) {
+    if (!updatedAny && userName.isNotEmpty && _isVerifiedSeedMitra(userEmail)) {
       _ensureVerifiedMitraInstructor(
         email: userEmail,
         name: userName,
@@ -1345,8 +1312,8 @@ class AppState extends ChangeNotifier {
       instructorName: instructor.name,
       carInfo: '${instructor.carModel} - ${instructor.plateNumber}',
       transmission: transmission,
-      packageName: serviceCategory == ServiceCategory.rideTransfer
-          ? 'Antar-Jemput'
+      packageName: serviceCategory == ServiceCategory.certificationTest
+          ? package.name
           : (package.category == PackageCategory.manual ||
                   package.category == PackageCategory.matic)
               ? '${package.name} (${package.category.shortLabel})'
@@ -1356,7 +1323,7 @@ class AppState extends ChangeNotifier {
       totalPrice: finalPrice,
       mitraEarning: mitraTotalShare,
       sessionIndex: 1,
-      totalSessions: serviceCategory == ServiceCategory.rideTransfer ? 1 : package.sessions,
+      totalSessions: serviceCategory == ServiceCategory.certificationTest ? 1 : package.sessions,
       stage: TripStage.pending,
     );
     orders.insert(0, newOrder);
@@ -1378,11 +1345,19 @@ class AppState extends ChangeNotifier {
       _creditedOrderIds.add(order.id);
       mitraWalletBalance += order.mitraEarning;
       mitraMonthlySessions += order.totalSessions;
+      final instIdx = instructors.indexWhere((i) => i.id == order.instructorId);
+      if (instIdx != -1) {
+        final inst = instructors[instIdx];
+        instructors[instIdx] = inst.copyWith(
+          sessionsCompleted: inst.sessionsCompleted + order.totalSessions,
+        );
+        _instructorUpdatedAt[inst.id] = _nextTs();
+      }
       walletTransactions.insert(
         0,
         WalletTransaction(
           id: 'TRX-${walletTransactions.length + 10}',
-          title: '${order.serviceCategory == ServiceCategory.rideTransfer ? 'Antar-Jemput' : 'Kursus'} Selesai - ${order.studentName}',
+          title: '${order.serviceCategory == ServiceCategory.certificationTest ? 'Uji Sertifikat' : 'Kursus'} Selesai - ${order.studentName}',
           subtitle: 'Bagi hasil $mitraSplitPercent% (${order.packageName})',
           amount: order.mitraEarning,
           isCredit: true,
@@ -1441,11 +1416,10 @@ class AppState extends ChangeNotifier {
       id: 'MIT-0${pendingMitras.length + 10}',
       name: name,
       phone: phone,
-      driverBackground: 'Calon Instruktur',
+      driverBackground: 'Instruktur LPK',
       simType: simType,
       carInfo: carInfo,
       area: area,
-      tier: InstructorTier.bronze,
       status: 'pending',
     );
     pendingMitras.insert(0, pm);
@@ -1453,7 +1427,7 @@ class AppState extends ChangeNotifier {
     _notifyChanged(sync: true);
   }
 
-  void approveMitra(String id, {InstructorTier tier = InstructorTier.silver}) {
+  void approveMitra(String id) {
     final idx = pendingMitras.indexWhere((m) => m.id == id);
     if (idx == -1) return;
     final m = pendingMitras[idx];
@@ -1462,15 +1436,13 @@ class AppState extends ChangeNotifier {
         : 'INS-${(101 + instructors.length)}';
     pendingMitras[idx] = m.copyWith(
       status: 'approved',
-      tier: tier,
       instructorCode: assignedCode,
-      safetyTrainingPassed: tier != InstructorTier.bronze,
+      safetyTrainingPassed: true,
     );
     _pendingMitraUpdatedAt[m.id] = _nextTs();
 
     if (userName.isNotEmpty && m.name.toLowerCase() == userName.toLowerCase()) {
       mitraInstructorCode = assignedCode;
-      mitraTier = tier;
     }
 
     if (!instructors.any((i) => i.name == m.name)) {
@@ -1485,18 +1457,17 @@ class AppState extends ChangeNotifier {
       final inst = Instructor(
         id: m.id,
         instructorCode: assignedCode,
-        tier: tier,
         name: m.name,
         initial: m.name.trim().split(' ').take(2).map((w) => w[0].toUpperCase()).join(),
-        originDriver: tier.roleTitle,
+        originDriver: 'Instruktur Terverifikasi LPK',
         carModel: carModel,
         plateNumber: plateNumber,
-        rating: 5.0,
-        reviews: 1,
+        rating: 0.0,
+        reviews: 0,
         distanceKm: 3.1,
         etaMinutes: 10,
         transmissions: const ['Manual', 'Matic'],
-        experienceYears: tier == InstructorTier.gold ? 5 : 2,
+        experienceYears: 2,
         sessionsCompleted: 0,
         area: m.area,
         isOnline: true,
@@ -1510,20 +1481,32 @@ class AppState extends ChangeNotifier {
     _notifyChanged(sync: true);
   }
 
-  void setInstructorTier(String instructorId, InstructorTier newTier) {
-    final idx = instructors.indexWhere((i) => i.id == instructorId);
-    if (idx != -1) {
-      final inst = instructors[idx];
-      instructors[idx] = inst.copyWith(tier: newTier);
+  /// Memberikan penilaian bintang (1-5) dari siswa kepada instruktur setelah sesi selesai.
+  void rateInstructor({
+    required String orderId,
+    required int stars,
+  }) {
+    final clampedStars = stars.clamp(1, 5);
+    final oIdx = orders.indexWhere((o) => o.id == orderId);
+    if (oIdx == -1) return;
+    final order = orders[oIdx];
+    if (order.stage != TripStage.completed || order.studentRating != null) return;
+
+    orders[oIdx] = order.copyWith(studentRating: clampedStars);
+    _orderUpdatedAt[order.id] = _nextTs();
+
+    final iIdx = instructors.indexWhere((i) => i.id == order.instructorId);
+    if (iIdx != -1) {
+      final inst = instructors[iIdx];
+      final nextReviews = inst.reviews + 1;
+      final nextRating = double.parse(
+        (((inst.rating * inst.reviews) + clampedStars) / nextReviews).toStringAsFixed(1),
+      );
+      instructors[iIdx] = inst.copyWith(
+        rating: nextRating,
+        reviews: nextReviews,
+      );
       _instructorUpdatedAt[inst.id] = _nextTs();
-      if (userName.isNotEmpty && inst.name.toLowerCase() == userName.toLowerCase()) {
-        mitraTier = newTier;
-      }
-    }
-    final pIdx = pendingMitras.indexWhere((m) => m.id == instructorId);
-    if (pIdx != -1) {
-      pendingMitras[pIdx] = pendingMitras[pIdx].copyWith(tier: newTier);
-      _pendingMitraUpdatedAt[pendingMitras[pIdx].id] = _nextTs();
     }
     _notifyChanged(sync: true);
   }
@@ -1722,7 +1705,6 @@ class AppState extends ChangeNotifier {
           if (currentRole == UserRole.mitra &&
               userName.isNotEmpty &&
               remote.name.toLowerCase() == userName.toLowerCase()) {
-            mitraTier = remote.tier;
             if (remote.instructorCode.isNotEmpty) {
               mitraInstructorCode = remote.instructorCode;
             }

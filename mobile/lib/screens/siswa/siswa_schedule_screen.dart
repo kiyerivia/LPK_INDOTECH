@@ -117,35 +117,76 @@ class SiswaScheduleScreen extends StatelessWidget {
             ...pastOrders.map((order) => GlassCard(
                 margin: const EdgeInsets.only(bottom: 10),
                 padding: const EdgeInsets.all(14),
-                child: Row(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: AppColors.emerald.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: const Icon(Icons.check_circle_rounded, color: AppColors.emerald, size: 22),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Sesi #${order.sessionIndex}/${order.totalSessions} • ${order.packageName}',
-                            style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w700, fontSize: 13),
+                    Row(
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: AppColors.emerald.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(14),
                           ),
-                          const SizedBox(height: 2),
-                          Text(
-                            '${order.instructorName} • ${order.timeSlot}',
-                            style: const TextStyle(color: AppColors.textSecondary, fontSize: 11),
+                          child: const Icon(Icons.check_circle_rounded, color: AppColors.emerald, size: 22),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Sesi #${order.sessionIndex}/${order.totalSessions} • ${order.packageName}',
+                                style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w700, fontSize: 13),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                '${order.instructorName} • ${order.timeSlot}',
+                                style: const TextStyle(color: AppColors.textSecondary, fontSize: 11),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
+                        ),
+                        StatusPill(label: _stageText(order.stage), color: _stageColor(order.stage)),
+                      ],
                     ),
-                    StatusPill(label: _stageText(order.stage), color: _stageColor(order.stage)),
+                    if (order.stage == TripStage.completed) ...[
+                      const SizedBox(height: 10),
+                      if (order.studentRating == null)
+                        SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton.icon(
+                            key: ValueKey('rate-order-${order.id}'),
+                            onPressed: () => _openRatingDialog(context, order),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: AppColors.amber,
+                              side: BorderSide(color: AppColors.amber.withValues(alpha: 0.55)),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                            ),
+                            icon: const Icon(Icons.star_rounded, size: 17),
+                            label: const Text(
+                              'Beri Rating Pelatih',
+                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                        )
+                      else
+                        Row(
+                          children: [
+                            const Icon(Icons.star_rounded, color: AppColors.amber, size: 16),
+                            const SizedBox(width: 4),
+                            Text(
+                              'Penilaian Anda: ${order.studentRating}/5 bintang',
+                              style: const TextStyle(
+                                color: AppColors.amber,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                    ],
                   ],
                 ),
               )),
@@ -337,6 +378,72 @@ class SiswaScheduleScreen extends StatelessWidget {
                 );
               },
               child: const Text('Kirim'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _openRatingDialog(BuildContext context, BookingOrder order) {
+    int stars = 5;
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          backgroundColor: AppColors.surface,
+          title: Text(
+            'Nilai Pelatih ${order.instructorName}',
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'Berikan rating atas kesabaran, penguasaan materi, dan ketepatan waktu instruktur.',
+                style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+              ),
+              const SizedBox(height: 14),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(5, (idx) {
+                  final val = idx + 1;
+                  return IconButton(
+                    key: ValueKey('rate-star-$val'),
+                    onPressed: () => setDialogState(() => stars = val),
+                    icon: Icon(
+                      val <= stars ? Icons.star_rounded : Icons.star_border_rounded,
+                      color: AppColors.amber,
+                      size: 32,
+                    ),
+                  );
+                }),
+              ),
+              Text(
+                '$stars / 5 Bintang',
+                style: const TextStyle(
+                  color: AppColors.textPrimary,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 13,
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
+            ElevatedButton(
+              key: const ValueKey('rate-submit-btn'),
+              onPressed: () {
+                appState.rateInstructor(orderId: order.id, stars: stars);
+                Navigator.pop(ctx);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('Terima kasih! Rating $stars★ dikirim untuk ${order.instructorName}.'),
+                    backgroundColor: AppColors.emerald,
+                  ),
+                );
+              },
+              child: const Text('Kirim Rating'),
             ),
           ],
         ),

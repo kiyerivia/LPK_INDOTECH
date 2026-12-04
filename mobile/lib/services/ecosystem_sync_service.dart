@@ -24,8 +24,11 @@ class EcosystemSyncService with WidgetsBindingObserver {
   final void Function(Map<String, dynamic> snapshot) applyRemoteSnapshot;
 
   RealtimeChannel? _channel;
+  Timer? _syncTimer;
+  Timer? _followupTimer;
   bool _started = false;
   bool _subscribed = false;
+  bool _pendingPush = false;
   bool _disposed = false;
   int _lastSentTs = 0;
 
@@ -55,6 +58,24 @@ class EcosystemSyncService with WidgetsBindingObserver {
 
     _connectRealtime(client);
     unawaited(_pullFromDatabase(client));
+    _syncTimer ??= Timer.periodic(const Duration(seconds: 4), (_) {
+      if (_disposed) return;
+      final ch = _channel;
+      if (ch != null && _subscribed) {
+        _ingestPresence(ch);
+        if (_pendingPush) {
+          _pendingPush = false;
+          unawaited(pushNow());
+        } else {
+          unawaited(
+            ch.sendBroadcastMessage(
+              event: 'request_sync',
+              payload: {'senderId': _clientId, 'ts': _lastSentTs},
+            ),
+          );
+        }
+      }
+    });
   }
 
   void _connectRealtime(SupabaseClient client) {
@@ -95,7 +116,27 @@ class EcosystemSyncService with WidgetsBindingObserver {
           if (status == RealtimeSubscribeStatus.subscribed) {
             _subscribed = true;
             _ingestPresence(ch);
-            unawaited(_announcePresenceAndRequestSync(ch));
+            if (_pendingPush) {
+              _pendingPush = false;
+              unawaited(pushNow());
+            } else {
+              unawaited(_announcePresenceAndRequestSync(ch));
+            }
+            _followupTimer?.cancel();
+            _followupTimer = Timer(const Duration(milliseconds: 1200), () {
+              if (_disposed) return;
+              _ingestPresence(ch);
+              if (hasShareableData()) {
+                unawaited(pushNow());
+              } else {
+                unawaited(
+                  ch.sendBroadcastMessage(
+                    event: 'request_sync',
+                    payload: {'senderId': _clientId, 'ts': _lastSentTs},
+                  ),
+                );
+              }
+            });
           } else if (status == RealtimeSubscribeStatus.closed ||
               status == RealtimeSubscribeStatus.channelError) {
             _subscribed = false;
@@ -187,12 +228,19 @@ class EcosystemSyncService with WidgetsBindingObserver {
       try {
         if (_subscribed) {
           await ch.track(packet);
+          await ch.sendBroadcastMessage(
+            event: 'state_sync',
+            payload: packet,
+          );
+          _pendingPush = false;
+        } else {
+          _pendingPush = true;
         }
-        await ch.sendBroadcastMessage(
-          event: 'state_sync',
-          payload: packet,
-        );
-      } catch (_) {}
+      } catch (_) {
+        _pendingPush = true;
+      }
+    } else {
+      _pendingPush = true;
     }
 
     unawaited(_saveToDatabase(client, snap, now));
@@ -263,6 +311,10 @@ class EcosystemSyncService with WidgetsBindingObserver {
 
   void dispose() {
     _disposed = true;
+    _syncTimer?.cancel();
+    _syncTimer = null;
+    _followupTimer?.cancel();
+    _followupTimer = null;
     try {
       WidgetsBinding.instance.removeObserver(this);
     } catch (_) {}

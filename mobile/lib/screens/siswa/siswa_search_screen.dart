@@ -246,9 +246,9 @@ class _SiswaSearchScreenState extends State<SiswaSearchScreen> {
                               const SizedBox(height: 3),
                               Text(
                                 inst.instructorCode.isNotEmpty
-                                    ? '${inst.tier.label} · ${inst.instructorCode}'
-                                    : inst.tier.label,
-                                style: const TextStyle(color: AppColors.amber, fontSize: 11, fontWeight: FontWeight.w700),
+                                    ? '${inst.instructorCode} · ${inst.area}'
+                                    : inst.area,
+                                style: const TextStyle(color: AppColors.primary, fontSize: 11, fontWeight: FontWeight.w700),
                               ),
                               const SizedBox(height: 3),
                               Text(
@@ -272,7 +272,9 @@ class _SiswaSearchScreenState extends State<SiswaSearchScreen> {
                             const Icon(Icons.star_rounded, color: AppColors.amber, size: 14),
                             const SizedBox(width: 3),
                             Text(
-                              '${inst.rating} (${inst.reviews})',
+                              inst.reviews > 0
+                                  ? '${inst.rating.toStringAsFixed(1)} (${inst.reviews} ulasan)'
+                                  : 'Belum ada ulasan',
                               style: const TextStyle(color: AppColors.textPrimary, fontSize: 11, fontWeight: FontWeight.w700),
                             ),
                           ],

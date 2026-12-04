@@ -155,8 +155,11 @@ class _BookingSheetState extends State<BookingSheet> {
                     ),
                   ),
                   StatusPill(
-                    label: widget.instructor.tier.label,
+                    label: widget.instructor.reviews > 0
+                        ? '${widget.instructor.rating.toStringAsFixed(1)} (${widget.instructor.reviews})'
+                        : 'Pelatih Baru',
                     color: AppColors.amber,
+                    icon: Icons.star_rounded,
                   ),
                 ],
               ),

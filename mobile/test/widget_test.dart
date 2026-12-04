@@ -120,65 +120,102 @@ void main() {
       await tester.enterText(loginFields.at(1), 'Rivia@2026');
       await tester.tap(find.text('Masuk'));
       await tester.pumpAndSettle();
-      expect(find.text('Belum ada instruktur tersedia di area ini.'), findsOneWidget);
+      expect(
+        find.text('Belum ada instruktur tersedia di area ini.'),
+        findsOneWidget,
+      );
 
-      // Test interactive floating Package Card Deck: Manual, Matic, Combo, & SIM sheet
-      await tester.ensureVisible(find.text('Pilihan Paket'));
+      // Test interactive floating Package Card Deck: no pill menu bar, CTA "Lihat Paket",
+      // scroll stays put across flips/tabs, and tapping "Lihat Paket" opens full detail popup.
+      await tester.drag(
+        find.byKey(const PageStorageKey<String>('siswa-home-scroll')),
+        const Offset(0, -340),
+      );
       await tester.pumpAndSettle();
-      expect(find.text('Pilih Regular'), findsOneWidget);
+      final homeScroll = tester.widget<SingleChildScrollView>(
+        find.byKey(const PageStorageKey<String>('siswa-home-scroll')),
+      );
+      final initialScrollOffset = homeScroll.controller!.offset;
+
+      expect(
+        find.byKey(const ValueKey('package-pill-PKG-MAN-BASIC')),
+        findsNothing,
+      );
+      expect(find.text('Lihat Paket'), findsOneWidget);
       expect(find.text('6x Latihan'), findsWidgets);
 
-      await tester.ensureVisible(find.byKey(const ValueKey('package-pill-PKG-MAN-BASIC')));
-      await tester.tap(find.byKey(const ValueKey('package-pill-PKG-MAN-BASIC')));
+      await tester.tap(find.byKey(const ValueKey('deck-dot-PKG-MAN-BASIC')));
       await tester.pumpAndSettle();
-      expect(find.text('Pilih Basic'), findsOneWidget);
-      expect(find.text('Melancarkan • 4x Latihan'), findsOneWidget);
-      expect(find.text('Pilih Regular'), findsNothing);
+      expect(find.text('Basic / Melancarkan'), findsOneWidget);
+      expect(find.text('4x Latihan'), findsWidgets);
+      expect(homeScroll.controller!.offset, closeTo(initialScrollOffset, 0.5));
 
-      await tester.ensureVisible(find.byKey(const ValueKey('package-pill-PKG-MAN-ADV')));
-      await tester.tap(find.byKey(const ValueKey('package-pill-PKG-MAN-ADV')));
+      await tester.tap(find.byKey(const ValueKey('deck-dot-PKG-MAN-ADV')));
       await tester.pumpAndSettle();
-      expect(find.text('Pilih Advance'), findsOneWidget);
+      expect(find.text('Advance'), findsWidgets);
       expect(find.text('Rp 1.050.000'), findsOneWidget);
+      expect(homeScroll.controller!.offset, closeTo(initialScrollOffset, 0.5));
 
-      await tester.ensureVisible(find.byKey(const ValueKey('package-pill-PKG-MAN-MAHIR')));
-      await tester.tap(find.byKey(const ValueKey('package-pill-PKG-MAN-MAHIR')));
+      // Tap "Lihat Paket" -> opens Popup Detail with complete unclipped copy
+      await tester.tap(find.byKey(const ValueKey('deck-cta-PKG-MAN-ADV')));
       await tester.pumpAndSettle();
-      expect(find.text('Pilih Mahir'), findsOneWidget);
+      expect(find.text('Keterangan Program'), findsOneWidget);
+      expect(find.text('Materi & Fasilitas Pelatihan'), findsOneWidget);
+      expect(
+        find.textContaining(
+          'Pemantapan teknik defensive driving, parkir paralel ruang sempit',
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const ValueKey('detail-popup-close')));
+      await tester.pumpAndSettle();
+      expect(homeScroll.controller!.offset, closeTo(initialScrollOffset, 0.5));
+
+      await tester.tap(find.byKey(const ValueKey('deck-dot-PKG-MAN-MAHIR')));
+      await tester.pumpAndSettle();
+      expect(find.text('Mahir'), findsWidgets);
       expect(find.text('Rp 1.950.000'), findsOneWidget);
+      expect(homeScroll.controller!.offset, closeTo(initialScrollOffset, 0.5));
 
       // Switch to Paket Matic
-      await tester.ensureVisible(find.byKey(const ValueKey('cat-tab-matic')));
       await tester.tap(find.byKey(const ValueKey('cat-tab-matic')));
       await tester.pumpAndSettle();
-      expect(find.text('Pilih Regular'), findsOneWidget);
+      expect(find.text('Lihat Paket'), findsOneWidget);
       expect(find.text('Rp 700.000'), findsOneWidget);
+      expect(homeScroll.controller!.offset, closeTo(initialScrollOffset, 0.5));
 
       // Switch to Paket Combo (Combo 1 & Combo 2)
-      await tester.ensureVisible(find.byKey(const ValueKey('cat-tab-combo')));
       await tester.tap(find.byKey(const ValueKey('cat-tab-combo')));
       await tester.pumpAndSettle();
-      expect(find.text('Pilih Combo 1'), findsOneWidget);
+      expect(find.text('Lihat Paket'), findsOneWidget);
       expect(find.text('10x Manual + 5x Matic'), findsWidgets);
 
-      await tester.ensureVisible(find.byKey(const ValueKey('package-pill-PKG-COMBO-2')));
-      await tester.tap(find.byKey(const ValueKey('package-pill-PKG-COMBO-2')));
+      await tester.tap(find.byKey(const ValueKey('deck-dot-PKG-COMBO-2')));
       await tester.pumpAndSettle();
-      expect(find.text('Pilih Combo 2'), findsOneWidget);
       expect(find.text('10x Manual + 10x Matic'), findsWidgets);
+      expect(homeScroll.controller!.offset, closeTo(initialScrollOffset, 0.5));
 
       // Open dedicated SIM Training Sheet (all SIM tiers C, A, A Umum, B1, B2)
-      await tester.ensureVisible(find.byKey(const ValueKey('sim-package-cta-button')));
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('sim-package-cta-button')),
+      );
       await tester.tap(find.byKey(const ValueKey('sim-package-cta-button')));
       await tester.pumpAndSettle();
       expect(find.text('Pilih Paket SIM A Pribadi'), findsOneWidget);
-      await tester.ensureVisible(find.byKey(const ValueKey('sim-pill-PKG-SIM-B1')));
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('sim-pill-PKG-SIM-B1')),
+      );
       await tester.tap(find.byKey(const ValueKey('sim-pill-PKG-SIM-B1')));
       await tester.pumpAndSettle();
       expect(find.text('Pilih Paket SIM B1 / B1 Umum'), findsOneWidget);
       expect(find.text('Rp 750.000'), findsWidgets);
       await tester.tap(find.byKey(const ValueKey('sim-sheet-close')));
       await tester.pumpAndSettle();
+
+      // Pastikan kartu yang dihapus & tombol demo tidak ada di UI
+      expect(find.text('Sertifikat LPK'), findsNothing);
+      expect(find.text('Pelatihan Tim'), findsNothing);
+      expect(find.text('Gunakan akun demo untuk login'), findsNothing);
 
       await tester.tap(find.text('Profil'));
       await tester.pumpAndSettle();

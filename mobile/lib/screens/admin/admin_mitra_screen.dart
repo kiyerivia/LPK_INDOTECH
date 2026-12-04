@@ -13,8 +13,6 @@ class AdminMitraScreen extends StatefulWidget {
 }
 
 class _AdminMitraScreenState extends State<AdminMitraScreen> {
-  final Map<String, InstructorTier> _selectedApprovalTier = {};
-
   @override
   Widget build(BuildContext context) {
     final appState = widget.appState;
@@ -31,7 +29,7 @@ class _AdminMitraScreenState extends State<AdminMitraScreen> {
           ),
           const SizedBox(height: 4),
           const Text(
-            'Tetapkan level instruktur dan terbitkan ID resmi LPK.',
+            'Verifikasi kelayakan instruktur, terbitkan ID resmi LPK, dan pantau rating dari siswa.',
             style: TextStyle(color: AppColors.textSecondary, fontSize: 11.5),
           ),
           const SizedBox(height: 12),
@@ -50,7 +48,6 @@ class _AdminMitraScreenState extends State<AdminMitraScreen> {
           else
             ...appState.pendingMitras.map((m) {
               final approved = m.status == 'approved';
-              final chosenTier = _selectedApprovalTier[m.id] ?? InstructorTier.silver;
               return GlassCard(
                 highlight: !approved,
                 highlightColor: AppColors.amber,
@@ -75,7 +72,7 @@ class _AdminMitraScreenState extends State<AdminMitraScreen> {
                               ),
                               Text(
                                 approved && m.instructorCode.isNotEmpty
-                                    ? '${m.tier.label} (${m.instructorCode})'
+                                    ? 'Instruktur Terverifikasi (${m.instructorCode})'
                                     : m.driverBackground,
                                 style: const TextStyle(color: AppColors.primary, fontSize: 11, fontWeight: FontWeight.w700),
                               ),
@@ -93,20 +90,6 @@ class _AdminMitraScreenState extends State<AdminMitraScreen> {
                     InfoRow(icon: Icons.directions_car_rounded, label: 'Kendaraan', value: m.carInfo),
                     const InfoRow(icon: Icons.verified_user_rounded, label: 'Rem Ganda & Dokumen', value: 'Siap Uji LPK', valueColor: AppColors.emerald),
                     if (!approved) ...[
-                      const SizedBox(height: 10),
-                      const Text('Level Instruktur:', style: TextStyle(color: AppColors.textPrimary, fontSize: 11.5, fontWeight: FontWeight.w700)),
-                      const SizedBox(height: 6),
-                      Wrap(
-                        spacing: 6,
-                        children: InstructorTier.values.map((t) {
-                          return ChoiceChip(
-                            label: Text('${t.label} (${t.roleTitle})', style: const TextStyle(fontSize: 11)),
-                            selected: chosenTier == t,
-                            selectedColor: AppColors.primary.withValues(alpha: 0.14),
-                            onSelected: (_) => setState(() => _selectedApprovalTier[m.id] = t),
-                          );
-                        }).toList(),
-                      ),
                       const SizedBox(height: 12),
                       NeonButton(
                         label: 'Setujui & Aktifkan ke Radar Siswa',
@@ -114,10 +97,10 @@ class _AdminMitraScreenState extends State<AdminMitraScreen> {
                         color: AppColors.emerald,
                         width: double.infinity,
                         onPressed: () {
-                          appState.approveMitra(m.id, tier: chosenTier);
+                          appState.approveMitra(m.id);
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: Text('${m.name} aktif sebagai instruktur ${chosenTier.label}.'),
+                              content: Text('${m.name} aktif sebagai instruktur terverifikasi LPK.'),
                               backgroundColor: AppColors.emerald,
                             ),
                           );
@@ -157,40 +140,33 @@ class _AdminMitraScreenState extends State<AdminMitraScreen> {
             ...appState.instructors.map((inst) => GlassCard(
                   margin: const EdgeInsets.only(bottom: 8),
                   padding: const EdgeInsets.all(13),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  child: Row(
                     children: [
-                      Row(
-                        children: [
-                          AvatarInitial(initial: inst.initial, size: 40, online: inst.isOnline),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(inst.name, style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w700, fontSize: 13)),
-                                Text(
-                                  '${inst.instructorCode.isNotEmpty ? '${inst.instructorCode} - ' : ''}${inst.carModel} (${inst.plateNumber})',
-                                  style: const TextStyle(color: AppColors.textMuted, fontSize: 11),
-                                ),
-                              ],
+                      AvatarInitial(initial: inst.initial, size: 40, online: inst.isOnline),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(inst.name, style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w700, fontSize: 13)),
+                            Text(
+                              '${inst.instructorCode.isNotEmpty ? '${inst.instructorCode} - ' : ''}${inst.carModel} (${inst.plateNumber})',
+                              style: const TextStyle(color: AppColors.textMuted, fontSize: 11),
                             ),
-                          ),
-                          StatusPill(label: inst.tier.label, color: AppColors.amber),
-                        ],
+                            const SizedBox(height: 2),
+                            Text(
+                              '${inst.sessionsCompleted} sesi selesai · ${inst.area}',
+                              style: const TextStyle(color: AppColors.textSecondary, fontSize: 10.5),
+                            ),
+                          ],
+                        ),
                       ),
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 6,
-                        children: InstructorTier.values.map((t) {
-                          final active = inst.tier == t;
-                          return ChoiceChip(
-                            label: Text(t.label, style: const TextStyle(fontSize: 10.5)),
-                            selected: active,
-                            selectedColor: AppColors.primary.withValues(alpha: 0.14),
-                            onSelected: (_) => appState.setInstructorTier(inst.id, t),
-                          );
-                        }).toList(),
+                      StatusPill(
+                        label: inst.reviews > 0
+                            ? '${inst.rating.toStringAsFixed(1)} (${inst.reviews})'
+                            : 'Baru',
+                        color: AppColors.amber,
+                        icon: Icons.star_rounded,
                       ),
                     ],
                   ),

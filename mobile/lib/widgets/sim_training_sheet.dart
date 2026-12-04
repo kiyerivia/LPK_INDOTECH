@@ -267,9 +267,10 @@ class _SimTrainingSheetState extends State<SimTrainingSheet> {
                         ],
                       ),
                       const SizedBox(height: 12),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.baseline,
-                        textBaseline: TextBaseline.alphabetic,
+                      Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 8,
+                        runSpacing: 2,
                         children: [
                           Text(
                             formatRupiah(selected.price),
@@ -279,17 +280,13 @@ class _SimTrainingSheetState extends State<SimTrainingSheet> {
                               fontWeight: FontWeight.w900,
                             ),
                           ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              '${selected.durationLabel} (${formatRupiah(perSession)}/sesi)',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: Color(0xFFC2B9B0),
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w600,
-                              ),
+                          Text(
+                            '${selected.durationLabel} (${formatRupiah(perSession)}/sesi)',
+                            softWrap: true,
+                            style: const TextStyle(
+                              color: Color(0xFFC2B9B0),
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ],

@@ -41,7 +41,7 @@ class _AuthModalState extends State<AuthModal> with SingleTickerProviderStateMix
     super.dispose();
   }
 
-  Future<void> _submit({bool demo = false}) async {
+  Future<void> _submit() async {
     setState(() => _loading = true);
 
     final email = _emailCtrl.text.trim().isNotEmpty
@@ -55,7 +55,7 @@ class _AuthModalState extends State<AuthModal> with SingleTickerProviderStateMix
                 ? 'Admin LPK HQ'
                 : 'Dimas Aditya';
 
-    if (!demo && _emailCtrl.text.trim().isNotEmpty && _passCtrl.text.length >= 6) {
+    if (_emailCtrl.text.trim().isNotEmpty && _passCtrl.text.length >= 6) {
       try {
         final client = Supabase.instance.client;
         if (_tabController.index == 0) {
@@ -136,7 +136,7 @@ class _AuthModalState extends State<AuthModal> with SingleTickerProviderStateMix
                         ),
                       ),
                       Text(
-                        'Supabase Auth • Mode Demo Aktif',
+                        'Autentikasi Ekosistem LPK',
                         style: TextStyle(fontSize: 11, color: AppColors.textMuted),
                       ),
                     ],
@@ -237,15 +237,6 @@ class _AuthModalState extends State<AuthModal> with SingleTickerProviderStateMix
               onPressed: _loading ? null : () => _submit(),
               width: double.infinity,
               icon: _tabController.index == 0 ? Icons.login_rounded : Icons.person_add_rounded,
-            ),
-            const SizedBox(height: 10),
-            NeonButton(
-              label: 'Masuk Cepat (Mode Demo ${_selectedRole.name.toUpperCase()})',
-              onPressed: _loading ? null : () => _submit(demo: true),
-              width: double.infinity,
-              outlined: true,
-              icon: Icons.bolt_rounded,
-              color: AppColors.emerald,
             ),
           ],
         ),
