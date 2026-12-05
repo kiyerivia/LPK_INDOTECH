@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../models/app_models.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/live_tracking_map.dart';
 
-class SiswaScheduleScreen extends StatelessWidget {
+class SiswaScheduleScreen extends StatefulWidget {
   final AppState appState;
   final VoidCallback onBookMore;
 
@@ -12,6 +14,20 @@ class SiswaScheduleScreen extends StatelessWidget {
     required this.appState,
     required this.onBookMore,
   });
+
+  @override
+  State<SiswaScheduleScreen> createState() => _SiswaScheduleScreenState();
+}
+
+class _SiswaScheduleScreenState extends State<SiswaScheduleScreen> {
+  AppState get appState => widget.appState;
+  VoidCallback get onBookMore => widget.onBookMore;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(appState.refreshSync());
+  }
 
   String _stageText(TripStage stage) {
     switch (stage) {
@@ -73,17 +89,47 @@ class SiswaScheduleScreen extends StatelessWidget {
     final activeOrders = appState.orders.where((o) => o.stage != TripStage.completed && o.stage != TripStage.rejected).toList();
     final pastOrders = appState.orders.where((o) => o.stage == TripStage.completed || o.stage == TripStage.rejected).toList();
 
-    return SingleChildScrollView(
-      physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 108),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (activeOrders.isNotEmpty) ...[
-            const Text('Order & Tracking Langsung', style: TextStyle(color: AppColors.textPrimary, fontSize: 15, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 10),
-            ...activeOrders.map((order) => _buildActiveCard(context, order)),
-          ] else
+    return RefreshIndicator(
+      onRefresh: appState.refreshSync,
+      color: AppColors.primary,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 108),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (activeOrders.isNotEmpty) ...[
+              Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'Order & Tracking Langsung',
+                      style: TextStyle(color: AppColors.textPrimary, fontSize: 15, fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                  GestureDetector(
+                    onTap: () => appState.refreshSync(),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.sync_rounded, size: 14, color: AppColors.primary),
+                        SizedBox(width: 4),
+                        Text(
+                          'Segarkan',
+                          style: TextStyle(
+                            color: AppColors.primary,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              ...activeOrders.map((order) => _buildActiveCard(context, order)),
+            ] else
             GlassCard(
               padding: const EdgeInsets.all(22),
               child: Column(
@@ -103,16 +149,16 @@ class SiswaScheduleScreen extends StatelessWidget {
           const Text('Riwayat Pertemuan', style: TextStyle(color: AppColors.textPrimary, fontSize: 15, fontWeight: FontWeight.w800)),
           const SizedBox(height: 10),
           if (pastOrders.isEmpty)
-            const GlassCard(
-              padding: EdgeInsets.all(18),
-              child: Center(
-                child: Text(
-                  'Belum ada riwayat pertemuan. Riwayat akan tercatat otomatis setelah sesi selesai.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+              const GlassCard(
+                padding: EdgeInsets.all(18),
+                child: Center(
+                  child: Text(
+                    'Belum ada riwayat pertemuan. Riwayat akan tercatat otomatis setelah sesi selesai.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+                  ),
                 ),
-              ),
-            )
+              )
           else
             ...pastOrders.map((order) => GlassCard(
                 margin: const EdgeInsets.only(bottom: 10),
@@ -192,6 +238,7 @@ class SiswaScheduleScreen extends StatelessWidget {
               )),
         ],
       ),
+    ),
     );
   }
 
@@ -282,6 +329,12 @@ class SiswaScheduleScreen extends StatelessWidget {
                 ),
               );
             }),
+          ),
+
+          const SizedBox(height: 12),
+          LiveTrackingMap(
+            order: order,
+            onRefresh: appState.refreshSync,
           ),
 
           const SizedBox(height: 12),

@@ -1,5 +1,9 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../models/app_models.dart';
+import '../services/web_platform_stub.dart'
+    if (dart.library.js_interop) '../services/web_platform_web.dart'
+    as web_bridge;
 import '../theme/app_theme.dart';
 import '../widgets/neon_navbar.dart';
 import '../screens/auth/mitra_auth_screen.dart';
@@ -40,6 +44,8 @@ class MitraAppShell extends StatefulWidget {
 class _MitraAppShellState extends State<MitraAppShell> {
   late final AppState _appState;
   late final bool _ownsState;
+  final Set<String> _notifiedPendingIds = <String>{};
+  String? _dismissedAlertOrderId;
   int _tab = 0;
 
   @override
@@ -47,6 +53,9 @@ class _MitraAppShellState extends State<MitraAppShell> {
     super.initState();
     _ownsState = widget.sharedState == null;
     _appState = widget.sharedState ?? AppState();
+    for (final o in _appState.orders.where((o) => o.stage == TripStage.pending)) {
+      _notifiedPendingIds.add(o.id);
+    }
     _appState.addListener(_onChanged);
   }
 
@@ -58,7 +67,28 @@ class _MitraAppShellState extends State<MitraAppShell> {
   }
 
   void _onChanged() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    final loggedInAsMitra =
+        _appState.isLoggedIn && _appState.currentRole == UserRole.mitra;
+    if (loggedInAsMitra) {
+      final pending = _appState.orders
+          .where((o) => o.stage == TripStage.pending)
+          .toList();
+      for (final order in pending) {
+        if (!_notifiedPendingIds.contains(order.id)) {
+          _notifiedPendingIds.add(order.id);
+          if (_dismissedAlertOrderId == order.id) {
+            _dismissedAlertOrderId = null;
+          }
+          web_bridge.notifyIncomingOrderOnWeb(
+            title: 'Order Baru CIJ Mitra!',
+            body:
+                '${order.studentName} • ${order.packageName} di ${order.pickupAddress}',
+          );
+        }
+      }
+    }
+    setState(() {});
   }
 
   void _logout() {
@@ -76,7 +106,12 @@ class _MitraAppShellState extends State<MitraAppShell> {
       );
     }
 
-    final pendingOrders = _appState.orders.where((o) => o.stage == TripStage.pending).length;
+    final pendingList =
+        _appState.orders.where((o) => o.stage == TripStage.pending).toList();
+    final pendingOrders = pendingList.length;
+    final latestPending = pendingList.isNotEmpty ? pendingList.first : null;
+    final showOrderAlert =
+        latestPending != null && _dismissedAlertOrderId != latestPending.id;
     final tabs = [
       NavTabItem(label: 'Order', icon: Icons.local_taxi_rounded, badgeCount: pendingOrders),
       const NavTabItem(label: 'Nilai', icon: Icons.fact_check_rounded),
@@ -107,7 +142,8 @@ class _MitraAppShellState extends State<MitraAppShell> {
             bottom: false,
             child: Column(
               children: [
-                _buildHeader(),
+                _buildHeader(pendingOrders),
+                if (showOrderAlert) _buildIncomingOrderBanner(latestPending),
                 Expanded(
                   child: AnimatedSwitcher(
                     duration: const Duration(milliseconds: 200),
@@ -125,7 +161,10 @@ class _MitraAppShellState extends State<MitraAppShell> {
               tabs: tabs,
               currentIndex: _tab,
               accentColor: AppColors.primary,
-              onTabSelected: (i) => setState(() => _tab = i),
+              onTabSelected: (i) {
+                setState(() => _tab = i);
+                unawaited(_appState.refreshSync());
+              },
             ),
           ),
         ],
@@ -133,7 +172,101 @@ class _MitraAppShellState extends State<MitraAppShell> {
     );
   }
 
-  Widget _buildHeader() {
+  Widget _buildIncomingOrderBanner(BookingOrder order) {
+    return Container(
+      key: const ValueKey('mitra-incoming-order-alert'),
+      margin: const EdgeInsets.fromLTRB(16, 2, 16, 6),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.primary,
+        borderRadius: BorderRadius.circular(14),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primary.withValues(alpha: 0.25),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.18),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Icon(
+              Icons.notifications_active_rounded,
+              color: Colors.white,
+              size: 18,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Notifikasi Order Baru Masuk!',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 1),
+                Text(
+                  '${order.studentName} • ${order.packageName} (+${formatRupiah(order.mitraEarning)})',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.white70,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 6),
+          TextButton(
+            onPressed: () {
+              setState(() {
+                _tab = 0;
+                _dismissedAlertOrderId = order.id;
+              });
+            },
+            style: TextButton.styleFrom(
+              backgroundColor: Colors.white,
+              foregroundColor: AppColors.primary,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+            child: const Text(
+              'Lihat',
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800),
+            ),
+          ),
+          const SizedBox(width: 2),
+          IconButton(
+            icon: const Icon(Icons.close_rounded, color: Colors.white70, size: 17),
+            visualDensity: VisualDensity.compact,
+            padding: const EdgeInsets.all(4),
+            constraints: const BoxConstraints(),
+            onPressed: () => setState(() => _dismissedAlertOrderId = order.id),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHeader(int pendingOrders) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
       child: Row(
@@ -178,6 +311,59 @@ class _MitraAppShellState extends State<MitraAppShell> {
               ],
             ),
           ),
+          const SizedBox(width: 8),
+          GestureDetector(
+            onTap: () {
+              setState(() {
+                _tab = 0;
+                _dismissedAlertOrderId = null;
+              });
+              unawaited(_appState.refreshSync());
+            },
+            child: Container(
+              key: const ValueKey('mitra-header-bell'),
+              padding: const EdgeInsets.all(7),
+              decoration: BoxDecoration(
+                color: pendingOrders > 0
+                    ? AppColors.primary.withValues(alpha: 0.1)
+                    : Colors.white,
+                borderRadius: BorderRadius.circular(11),
+                border: Border.all(
+                  color: pendingOrders > 0
+                      ? AppColors.primary
+                      : AppColors.borderSubtle,
+                ),
+              ),
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Icon(
+                    pendingOrders > 0
+                        ? Icons.notifications_active_rounded
+                        : Icons.notifications_none_rounded,
+                    size: 17,
+                    color: pendingOrders > 0
+                        ? AppColors.primary
+                        : AppColors.textSecondary,
+                  ),
+                  if (pendingOrders > 0)
+                    Positioned(
+                      right: -2,
+                      top: -2,
+                      child: Container(
+                        width: 8,
+                        height: 8,
+                        decoration: const BoxDecoration(
+                          color: AppColors.primary,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
           GestureDetector(
             onTap: _logout,
             child: Container(

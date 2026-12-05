@@ -483,4 +483,119 @@ void main() {
       expect(mitraState.mitraRating, 4.8);
     },
   );
+
+  testWidgets(
+    'Live Order Notification, OTW Tracking Street View & Cross-App Rapor Sync',
+    (tester) async {
+      tester.view.physicalSize = const Size(430, 932);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final mitraState = AppState(enableSync: false);
+      final siswaState = AppState(enableSync: false);
+
+      void syncBoth(AppState source) {
+        final snap = source.toSharedSnapshot();
+        if (identical(source, mitraState)) {
+          siswaState.mergeSharedSnapshot(snap);
+        } else {
+          mitraState.mergeSharedSnapshot(snap);
+        }
+      }
+
+      // 1. Mitra login memakai UI resmi & aktifkan Online
+      mitraState.login(
+        name: 'Bambang Sugiantoro',
+        email: 'mitra@lpk-cij.id',
+        role: UserRole.mitra,
+        phone: '0812-2600-1001',
+      );
+      mitraState.toggleMitraOnline(true);
+      syncBoth(mitraState);
+
+      // 2. Mount CIJ Mitra sambil menunggu order masuk (simulasi device Mitra terbuka)
+      await tester.pumpWidget(MitraApp(sharedState: mitraState));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('mitra-incoming-order-alert')), findsNothing);
+
+      // 3. Siswa login & buat order ke Bambang Sugiantoro -> sync real-time ke Mitra!
+      siswaState.login(
+        name: 'Dimas Aditya',
+        email: 'siswa@lpk-cij.id',
+        role: UserRole.siswa,
+        phone: '0812-3456-7890',
+      );
+      final instructor = siswaState.instructors.first;
+      final pkg = siswaState.packages.first;
+      siswaState.createBooking(
+        instructor: instructor,
+        package: pkg,
+        date: DateTime(2026, 12, 10),
+        timeSlot: '09:00 - 11:00 WIB',
+        transmission: 'Manual (MT)',
+        pickupAddress: 'Jl. Prof. Dr. HR Bunyamin No. 12, Purwokerto Utara',
+      );
+      syncBoth(siswaState);
+
+      // Pump agar alert notifikasi order baru muncul di CIJ Mitra
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byKey(const ValueKey('mitra-incoming-order-alert')), findsOneWidget);
+      expect(find.text('Notifikasi Order Baru Masuk!'), findsOneWidget);
+      expect(find.byKey(const ValueKey('mitra-header-bell')), findsOneWidget);
+      expect(find.textContaining('Dimas Aditya • '), findsOneWidget);
+
+      // Mitra terima order & berangkat (OTW) -> sync ke Siswa
+      await tester.ensureVisible(find.text('Terima Order'));
+      await tester.tap(find.text('Terima Order'));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Berangkat ke Lokasi Siswa'));
+      await tester.tap(find.text('Berangkat ke Lokasi Siswa'));
+      await tester.pumpAndSettle();
+      syncBoth(mitraState);
+
+      // 4. Siswa buka tab Jadwal -> melihat status OTW live + mode Street View
+      await tester.pumpWidget(UserApp(sharedState: siswaState));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Jadwal'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Mitra Sedang OTW'), findsOneWidget);
+      expect(find.byKey(const ValueKey('tracking-mode-streetview')), findsOneWidget);
+
+      await tester.ensureVisible(find.byKey(const ValueKey('tracking-mode-streetview')));
+      await tester.tap(find.byKey(const ValueKey('tracking-mode-streetview')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Street View Lokasi Bambang Sugiantoro'), findsOneWidget);
+
+      // 5. Mitra mengisi nilai Modul 1 = 80 + catatan -> sync ke Rapor Siswa
+      await tester.pumpWidget(MitraApp(sharedState: mitraState));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Nilai'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byType(TextField),
+        'Setir dan kontrol kopling stabil',
+      );
+      await tester.ensureVisible(find.text('Simpan & Kirim Nilai ke Rapor Siswa'));
+      await tester.tap(find.text('Simpan & Kirim Nilai ke Rapor Siswa'));
+      await tester.pumpAndSettle();
+      syncBoth(mitraState);
+
+      // 6. Siswa membuka tab Rapor -> Modul 1 menampilkan nilai 80 & catatan instruktur
+      await tester.pumpWidget(UserApp(sharedState: siswaState));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Rapor'));
+      await tester.pumpAndSettle();
+      expect(find.text('80'), findsOneWidget);
+      expect(find.text('80.0'), findsOneWidget);
+      expect(
+        find.text('Catatan Instruktur: Setir dan kontrol kopling stabil'),
+        findsOneWidget,
+      );
+      // 4 modul tersisa masih 'Belum', tidak lagi 5 modul 'Belum'
+      expect(find.text('Belum'), findsNWidgets(4));
+    },
+  );
 }

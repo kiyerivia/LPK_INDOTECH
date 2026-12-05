@@ -2,6 +2,9 @@ import 'dart:async';
 import 'dart:math';
 import 'package:flutter/widgets.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'web_platform_stub.dart'
+    if (dart.library.js_interop) 'web_platform_web.dart'
+    as web_bridge;
 
 /// Live cross-app synchronization bridge connecting:
 ///   - CIJ Driving (`cij-driving.vercel.app`)
@@ -26,11 +29,16 @@ class EcosystemSyncService with WidgetsBindingObserver {
   RealtimeChannel? _channel;
   Timer? _syncTimer;
   Timer? _followupTimer;
+  Timer? _reconnectTimer;
+  VoidCallback? _removeWebVisibilityListener;
   bool _started = false;
   bool _subscribed = false;
   bool _pendingPush = false;
+  bool _reconnecting = false;
   bool _disposed = false;
   int _lastSentTs = 0;
+  int _tickCount = 0;
+  DateTime? _lastReconnectAt;
 
   EcosystemSyncService({
     required this.buildSnapshot,
@@ -55,27 +63,72 @@ class EcosystemSyncService with WidgetsBindingObserver {
     try {
       WidgetsBinding.instance.addObserver(this);
     } catch (_) {}
+    _removeWebVisibilityListener =
+        web_bridge.registerWebVisibilityResume(_handleVisibilityResume);
 
     _connectRealtime(client);
     unawaited(_pullFromDatabase(client));
     _syncTimer ??= Timer.periodic(const Duration(seconds: 4), (_) {
       if (_disposed) return;
+      _tickCount++;
       final ch = _channel;
-      if (ch != null && _subscribed) {
-        _ingestPresence(ch);
-        if (_pendingPush) {
-          _pendingPush = false;
-          unawaited(pushNow());
-        } else {
-          unawaited(
-            ch.sendBroadcastMessage(
-              event: 'request_sync',
-              payload: {'senderId': _clientId, 'ts': _lastSentTs},
-            ),
-          );
-        }
+      if (ch == null || !_subscribed) {
+        unawaited(_reconnectRealtime(client));
+        return;
+      }
+      _ingestPresence(ch);
+      if (_pendingPush) {
+        _pendingPush = false;
+        unawaited(pushNow());
+      } else {
+        unawaited(
+          ch.sendBroadcastMessage(
+            event: 'request_sync',
+            payload: {'senderId': _clientId, 'ts': _lastSentTs},
+          ),
+        );
+      }
+      if (_tickCount % 3 == 0) {
+        unawaited(_pullFromDatabase(client));
       }
     });
+  }
+
+  void _handleVisibilityResume() {
+    if (_disposed) return;
+    unawaited(requestRefresh());
+    if (hasShareableData()) {
+      unawaited(pushNow());
+    }
+  }
+
+  Future<void> _reconnectRealtime(SupabaseClient client) async {
+    if (_disposed || _reconnecting) return;
+    final now = DateTime.now();
+    if (_lastReconnectAt != null &&
+        now.difference(_lastReconnectAt!).inSeconds < 3) {
+      return;
+    }
+    _reconnecting = true;
+    _lastReconnectAt = now;
+    try {
+      final old = _channel;
+      _channel = null;
+      _subscribed = false;
+      if (old != null) {
+        try {
+          await old.unsubscribe();
+        } catch (_) {}
+        try {
+          await client.removeChannel(old);
+        } catch (_) {}
+      }
+      if (!_disposed) {
+        _connectRealtime(client);
+      }
+    } finally {
+      _reconnecting = false;
+    }
   }
 
   void _connectRealtime(SupabaseClient client) {
@@ -111,10 +164,18 @@ class EcosystemSyncService with WidgetsBindingObserver {
           if (_disposed) return;
           _ingestPresence(ch);
         })
+        .onPresenceJoin((_) {
+          if (_disposed) return;
+          _ingestPresence(ch);
+          if (hasShareableData()) {
+            unawaited(pushNow());
+          }
+        })
         .subscribe((status, error) {
           if (_disposed) return;
           if (status == RealtimeSubscribeStatus.subscribed) {
             _subscribed = true;
+            _reconnectTimer?.cancel();
             _ingestPresence(ch);
             if (_pendingPush) {
               _pendingPush = false;
@@ -138,8 +199,14 @@ class EcosystemSyncService with WidgetsBindingObserver {
               }
             });
           } else if (status == RealtimeSubscribeStatus.closed ||
-              status == RealtimeSubscribeStatus.channelError) {
+              status == RealtimeSubscribeStatus.channelError ||
+              status == RealtimeSubscribeStatus.timedOut) {
             _subscribed = false;
+            _reconnectTimer?.cancel();
+            _reconnectTimer = Timer(const Duration(seconds: 2), () {
+              if (_disposed) return;
+              unawaited(_reconnectRealtime(client));
+            });
           }
         });
 
@@ -177,32 +244,52 @@ class EcosystemSyncService with WidgetsBindingObserver {
     } catch (_) {}
   }
 
+  Future<void> _trackSafely(
+    RealtimeChannel ch, {
+    required int ts,
+    Map<String, dynamic>? snapshot,
+  }) async {
+    try {
+      await ch.track({
+        'senderId': _clientId,
+        'ts': ts,
+        'snapshot': ?snapshot,
+      });
+    } catch (_) {
+      if (snapshot != null) {
+        try {
+          await ch.track({
+            'senderId': _clientId,
+            'ts': ts,
+            'hasData': true,
+          });
+        } catch (_) {}
+      }
+    }
+  }
+
   Future<void> _announcePresenceAndRequestSync(RealtimeChannel ch) async {
     try {
+      final now = DateTime.now().millisecondsSinceEpoch;
       if (hasShareableData()) {
         final snap = buildSnapshot();
-        await ch.track({
-          'senderId': _clientId,
-          'ts': DateTime.now().millisecondsSinceEpoch,
-          'snapshot': snap,
-        });
-        await ch.sendBroadcastMessage(
-          event: 'state_sync',
-          payload: {
-            'senderId': _clientId,
-            'ts': DateTime.now().millisecondsSinceEpoch,
-            'snapshot': snap,
-          },
-        );
+        try {
+          await ch.sendBroadcastMessage(
+            event: 'state_sync',
+            payload: {
+              'senderId': _clientId,
+              'ts': now,
+              'snapshot': snap,
+            },
+          );
+        } catch (_) {}
+        await _trackSafely(ch, ts: now, snapshot: snap);
       } else {
-        await ch.track({
-          'senderId': _clientId,
-          'ts': DateTime.now().millisecondsSinceEpoch,
-        });
+        await _trackSafely(ch, ts: now);
       }
       await ch.sendBroadcastMessage(
         event: 'request_sync',
-        payload: {'senderId': _clientId},
+        payload: {'senderId': _clientId, 'ts': _lastSentTs},
       );
     } catch (_) {}
   }
@@ -224,23 +311,20 @@ class EcosystemSyncService with WidgetsBindingObserver {
     };
 
     final ch = _channel;
-    if (ch != null) {
+    if (ch != null && _subscribed) {
+      bool broadcastOk = false;
       try {
-        if (_subscribed) {
-          await ch.track(packet);
-          await ch.sendBroadcastMessage(
-            event: 'state_sync',
-            payload: packet,
-          );
-          _pendingPush = false;
-        } else {
-          _pendingPush = true;
-        }
-      } catch (_) {
-        _pendingPush = true;
-      }
+        await ch.sendBroadcastMessage(
+          event: 'state_sync',
+          payload: packet,
+        );
+        broadcastOk = true;
+      } catch (_) {}
+      unawaited(_trackSafely(ch, ts: now, snapshot: snap));
+      _pendingPush = !broadcastOk;
     } else {
       _pendingPush = true;
+      await _reconnectRealtime(client);
     }
 
     unawaited(_saveToDatabase(client, snap, now));
@@ -253,7 +337,11 @@ class EcosystemSyncService with WidgetsBindingObserver {
     if (client == null) return;
     if (!_started) start();
 
-    final ch = _channel;
+    var ch = _channel;
+    if (ch == null || !_subscribed) {
+      await _reconnectRealtime(client);
+      ch = _channel;
+    }
     if (ch != null) {
       _ingestPresence(ch);
       try {
@@ -302,10 +390,7 @@ class EcosystemSyncService with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && !_disposed) {
-      unawaited(requestRefresh());
-      if (hasShareableData()) {
-        unawaited(pushNow());
-      }
+      _handleVisibilityResume();
     }
   }
 
@@ -315,6 +400,10 @@ class EcosystemSyncService with WidgetsBindingObserver {
     _syncTimer = null;
     _followupTimer?.cancel();
     _followupTimer = null;
+    _reconnectTimer?.cancel();
+    _reconnectTimer = null;
+    _removeWebVisibilityListener?.call();
+    _removeWebVisibilityListener = null;
     try {
       WidgetsBinding.instance.removeObserver(this);
     } catch (_) {}

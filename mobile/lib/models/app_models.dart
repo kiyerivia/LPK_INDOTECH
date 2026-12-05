@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import '../services/ecosystem_sync_service.dart';
 
@@ -289,6 +290,11 @@ class BookingOrder {
   final int totalSessions;
   final TripStage stage;
   final int? studentRating;
+  final double pickupLat;
+  final double pickupLng;
+  final double driverLat;
+  final double driverLng;
+  final String trackingNote;
 
   const BookingOrder({
     required this.id,
@@ -311,9 +317,47 @@ class BookingOrder {
     required this.totalSessions,
     required this.stage,
     this.studentRating,
+    this.pickupLat = -7.4095,
+    this.pickupLng = 109.2470,
+    this.driverLat = -7.4198,
+    this.driverLng = 109.2392,
+    this.trackingNote = '',
   });
 
-  BookingOrder copyWith({TripStage? stage, int? studentRating}) {
+  double get liveDistanceKm {
+    const earthRadiusKm = 6371.0;
+    final dLat = (pickupLat - driverLat) * math.pi / 180.0;
+    final dLng = (pickupLng - driverLng) * math.pi / 180.0;
+    final a = math.sin(dLat / 2) * math.sin(dLat / 2) +
+        math.cos(driverLat * math.pi / 180.0) *
+            math.cos(pickupLat * math.pi / 180.0) *
+            math.sin(dLng / 2) *
+            math.sin(dLng / 2);
+    final c = 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a));
+    final km = earthRadiusKm * c;
+    if (km.isNaN || km.isInfinite) return distanceKm;
+    return double.parse(km.toStringAsFixed(1));
+  }
+
+  int get estimatedEtaMinutes {
+    if (stage == TripStage.arrived ||
+        stage == TripStage.training ||
+        stage == TripStage.completed) {
+      return 0;
+    }
+    final roadKm = liveDistanceKm * 1.3;
+    return (roadKm / 26.0 * 60.0).ceil().clamp(2, 45);
+  }
+
+  BookingOrder copyWith({
+    TripStage? stage,
+    int? studentRating,
+    double? pickupLat,
+    double? pickupLng,
+    double? driverLat,
+    double? driverLng,
+    String? trackingNote,
+  }) {
     return BookingOrder(
       id: id,
       serviceCategory: serviceCategory,
@@ -335,6 +379,11 @@ class BookingOrder {
       totalSessions: totalSessions,
       stage: stage ?? this.stage,
       studentRating: studentRating ?? this.studentRating,
+      pickupLat: pickupLat ?? this.pickupLat,
+      pickupLng: pickupLng ?? this.pickupLng,
+      driverLat: driverLat ?? this.driverLat,
+      driverLng: driverLng ?? this.driverLng,
+      trackingNote: trackingNote ?? this.trackingNote,
     );
   }
 
@@ -359,6 +408,11 @@ class BookingOrder {
         'totalSessions': totalSessions,
         'stage': stage.name,
         'studentRating': studentRating,
+        'pickupLat': pickupLat,
+        'pickupLng': pickupLng,
+        'driverLat': driverLat,
+        'driverLng': driverLng,
+        'trackingNote': trackingNote,
         'updatedAt': updatedAt,
       };
 
@@ -392,6 +446,11 @@ class BookingOrder {
         orElse: () => TripStage.pending,
       ),
       studentRating: (json['studentRating'] as num?)?.toInt(),
+      pickupLat: (json['pickupLat'] as num?)?.toDouble() ?? -7.4095,
+      pickupLng: (json['pickupLng'] as num?)?.toDouble() ?? 109.2470,
+      driverLat: (json['driverLat'] as num?)?.toDouble() ?? -7.4198,
+      driverLng: (json['driverLng'] as num?)?.toDouble() ?? 109.2392,
+      trackingNote: json['trackingNote']?.toString() ?? '',
     );
   }
 }
@@ -663,6 +722,18 @@ class ComplaintReport {
 class AppState extends ChangeNotifier {
   static const int pilotTargetDrivers = 20;
   static const int pilotTargetStudents = 50;
+
+  static const Map<String, ({double lat, double lng})> areaCoordinates = {
+    'Purwokerto Utara': (lat: -7.4095, lng: 109.2470),
+    'Purwokerto Timur': (lat: -7.4244, lng: 109.2485),
+    'Purwokerto Selatan': (lat: -7.4455, lng: 109.2398),
+    'Purwokerto Barat': (lat: -7.4260, lng: 109.2220),
+    'Sokaraja': (lat: -7.4565, lng: 109.2896),
+    'Baturraden': (lat: -7.3133, lng: 109.2286),
+  };
+
+  static ({double lat, double lng}) coordsForArea(String area) =>
+      areaCoordinates[area] ?? const (lat: -7.4244, lng: 109.2396);
 
   EcosystemSyncService? _syncService;
   int _lastTs = 0;
@@ -1297,9 +1368,21 @@ class AppState extends ChangeNotifier {
     ServiceCategory serviceCategory = ServiceCategory.drivingCourse,
     String destinationAddress = '',
     int? customTotalPrice,
+    double? pickupLat,
+    double? pickupLng,
   }) {
     final finalPrice = customTotalPrice ?? package.price;
     final mitraTotalShare = (finalPrice * mitraSplitPercent / 100).round();
+    final studentBase = coordsForArea(studentLocation);
+    final driverBase = coordsForArea(instructor.area);
+    final pLat = pickupLat ?? studentBase.lat;
+    final pLng = pickupLng ?? studentBase.lng;
+    final dLat = (driverBase.lat == pLat && driverBase.lng == pLng)
+        ? pLat - 0.0112 + (instructor.mapY - 0.5) * 0.008
+        : driverBase.lat + (instructor.mapY - 0.5) * 0.006;
+    final dLng = (driverBase.lat == pLat && driverBase.lng == pLng)
+        ? pLng - 0.0094 + (instructor.mapX - 0.5) * 0.008
+        : driverBase.lng + (instructor.mapX - 0.5) * 0.006;
     final newOrder = BookingOrder(
       id: 'ORD-${9822 + orders.length}',
       serviceCategory: serviceCategory,
@@ -1325,6 +1408,11 @@ class AppState extends ChangeNotifier {
       sessionIndex: 1,
       totalSessions: serviceCategory == ServiceCategory.certificationTest ? 1 : package.sessions,
       stage: TripStage.pending,
+      pickupLat: pLat,
+      pickupLng: pLng,
+      driverLat: double.parse(dLat.toStringAsFixed(5)),
+      driverLng: double.parse(dLng.toStringAsFixed(5)),
+      trackingNote: 'Menunggu konfirmasi mitra',
     );
     orders.insert(0, newOrder);
     _orderUpdatedAt[newOrder.id] = _nextTs();
@@ -1337,7 +1425,53 @@ class AppState extends ChangeNotifier {
     final order = orders[idx];
     if (order.stage == TripStage.completed) return;
 
-    orders[idx] = order.copyWith(stage: newStage);
+    var nextDriverLat = order.driverLat;
+    var nextDriverLng = order.driverLng;
+    var nextTrackingNote = order.trackingNote;
+    switch (newStage) {
+      case TripStage.accepted:
+        nextTrackingNote = 'Mitra siap berangkat menuju titik jemput';
+        break;
+      case TripStage.onTheWay:
+        nextDriverLat = double.parse(
+          (order.driverLat + (order.pickupLat - order.driverLat) * 0.55)
+              .toStringAsFixed(5),
+        );
+        nextDriverLng = double.parse(
+          (order.driverLng + (order.pickupLng - order.driverLng) * 0.55)
+              .toStringAsFixed(5),
+        );
+        nextTrackingNote = 'Mitra sedang OTW menuju titik jemput siswa';
+        break;
+      case TripStage.arrived:
+        nextDriverLat = order.pickupLat;
+        nextDriverLng = order.pickupLng;
+        nextTrackingNote = 'Mitra sudah tiba di titik jemput';
+        break;
+      case TripStage.training:
+        nextDriverLat = order.pickupLat;
+        nextDriverLng = order.pickupLng;
+        nextTrackingNote = 'Sesi latihan mengemudi sedang berlangsung';
+        break;
+      case TripStage.completed:
+        nextDriverLat = order.pickupLat;
+        nextDriverLng = order.pickupLng;
+        nextTrackingNote = 'Sesi latihan selesai';
+        break;
+      case TripStage.rejected:
+        nextTrackingNote = 'Order dialihkan ke mitra lain';
+        break;
+      case TripStage.pending:
+        nextTrackingNote = 'Menunggu konfirmasi mitra';
+        break;
+    }
+
+    orders[idx] = order.copyWith(
+      stage: newStage,
+      driverLat: nextDriverLat,
+      driverLng: nextDriverLng,
+      trackingNote: nextTrackingNote,
+    );
     _orderUpdatedAt[order.id] = _nextTs();
 
     // Dana order hanya cair ke saldo mitra setelah sesi selesai.
@@ -1368,6 +1502,24 @@ class AppState extends ChangeNotifier {
     _notifyChanged(sync: true);
   }
 
+  void updateOrderDriverLocation({
+    required String orderId,
+    required double lat,
+    required double lng,
+    String? trackingNote,
+  }) {
+    final idx = orders.indexWhere((o) => o.id == orderId);
+    if (idx == -1) return;
+    final order = orders[idx];
+    orders[idx] = order.copyWith(
+      driverLat: double.parse(lat.toStringAsFixed(5)),
+      driverLng: double.parse(lng.toStringAsFixed(5)),
+      trackingNote: trackingNote ?? 'Lokasi live mitra diperbarui',
+    );
+    _orderUpdatedAt[order.id] = _nextTs();
+    _notifyChanged(sync: true);
+  }
+
   void submitEvaluation({
     required String moduleId,
     required int score,
@@ -1375,10 +1527,11 @@ class AppState extends ChangeNotifier {
   }) {
     final idx = modules.indexWhere((m) => m.id == moduleId);
     if (idx != -1) {
+      final cleanNotes = notes.trim();
       modules[idx] = modules[idx].copyWith(
         completed: true,
         score: score,
-        instructorNotes: notes,
+        instructorNotes: cleanNotes.isEmpty ? null : cleanNotes,
       );
       _moduleUpdatedAt[moduleId] = _nextTs();
       _notifyChanged(sync: true);
@@ -1702,6 +1855,7 @@ class AppState extends ChangeNotifier {
             instructors[idx] = remote;
           }
           _instructorUpdatedAt[id] = ts;
+          _lastTs = max(_lastTs, ts);
           if (currentRole == UserRole.mitra &&
               userName.isNotEmpty &&
               remote.name.toLowerCase() == userName.toLowerCase()) {
@@ -1761,6 +1915,7 @@ class AppState extends ChangeNotifier {
             orders[idx] = remote;
           }
           _orderUpdatedAt[id] = max(ts, localTs);
+          _lastTs = max(_lastTs, ts);
           changed = true;
         }
       }
@@ -1773,15 +1928,23 @@ class AppState extends ChangeNotifier {
         final map = Map<String, dynamic>.from(item);
         final id = map['id']?.toString() ?? '';
         final ts = (map['updatedAt'] as num?)?.toInt() ?? 1;
-        if (ts > (_moduleUpdatedAt[id] ?? 0)) {
-          final idx = modules.indexWhere((m) => m.id == id);
-          if (idx != -1) {
-            modules[idx] = modules[idx].copyWith(
-              completed: map['completed'] as bool? ?? false,
-              score: (map['score'] as num?)?.toInt(),
+        final remoteCompleted = map['completed'] as bool? ?? false;
+        final remoteScore = (map['score'] as num?)?.toInt();
+        final idx = modules.indexWhere((m) => m.id == id);
+        if (idx != -1) {
+          final local = modules[idx];
+          final firstGradeWins =
+              (remoteCompleted || remoteScore != null) &&
+              !local.completed &&
+              local.score == null;
+          if (ts > (_moduleUpdatedAt[id] ?? 0) || firstGradeWins) {
+            modules[idx] = local.copyWith(
+              completed: remoteCompleted,
+              score: remoteScore,
               instructorNotes: map['instructorNotes']?.toString(),
             );
-            _moduleUpdatedAt[id] = ts;
+            _moduleUpdatedAt[id] = max(ts, _moduleUpdatedAt[id] ?? 0);
+            _lastTs = max(_lastTs, ts);
             changed = true;
           }
         }

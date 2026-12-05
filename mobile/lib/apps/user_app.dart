@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../models/app_models.dart';
 import '../theme/app_theme.dart';
@@ -152,7 +153,10 @@ class _UserAppShellState extends State<UserAppShell> {
               tabs: tabs,
               currentIndex: _tab,
               accentColor: AppColors.primary,
-              onTabSelected: (i) => setState(() => _tab = i),
+              onTabSelected: (i) {
+                setState(() => _tab = i);
+                unawaited(_appState.refreshSync());
+              },
             ),
           ),
         ],

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../models/app_models.dart';
 import '../../theme/app_theme.dart';
@@ -14,16 +15,25 @@ class SiswaReportScreen extends StatefulWidget {
 
 class _SiswaReportScreenState extends State<SiswaReportScreen> {
   @override
+  void initState() {
+    super.initState();
+    unawaited(widget.appState.refreshSync());
+  }
+
+  @override
   Widget build(BuildContext context) {
     final modules = widget.appState.modules;
     final doneCount = modules.where((m) => m.completed).length;
     final avg = widget.appState.studentAvgScore;
     final certApproved = widget.appState.studentCertApproved;
 
-    return SingleChildScrollView(
-      physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 108),
-      child: Column(
+    return RefreshIndicator(
+      onRefresh: widget.appState.refreshSync,
+      color: AppColors.primary,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 108),
+        child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           GlassCard(
@@ -114,13 +124,37 @@ class _SiswaReportScreenState extends State<SiswaReportScreen> {
           ),
 
           const SizedBox(height: 16),
-          const Text(
-            'Kurikulum & Nilai dari Instruktur',
-            style: TextStyle(
-              color: AppColors.textPrimary,
-              fontSize: 15,
-              fontWeight: FontWeight.w800,
-            ),
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Kurikulum & Nilai dari Instruktur',
+                  style: TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              GestureDetector(
+                onTap: () => widget.appState.refreshSync(),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.sync_rounded, size: 15, color: AppColors.primary),
+                    SizedBox(width: 4),
+                    Text(
+                      'Segarkan',
+                      style: TextStyle(
+                        color: AppColors.primary,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 10),
 
@@ -200,7 +234,7 @@ class _SiswaReportScreenState extends State<SiswaReportScreen> {
                         ),
                     ],
                   ),
-                  if (m.instructorNotes != null) ...[
+                  if ((m.instructorNotes ?? '').trim().isNotEmpty) ...[
                     const SizedBox(height: 10),
                     Container(
                       width: double.infinity,
@@ -283,6 +317,7 @@ class _SiswaReportScreenState extends State<SiswaReportScreen> {
           ),
         ],
       ),
+    ),
     );
   }
 

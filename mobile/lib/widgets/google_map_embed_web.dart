@@ -52,6 +52,66 @@ Widget? buildGoogleMapEmbed({
   );
 }
 
+/// Renders either an interactive Google Maps route (`saddr -> daddr`) or
+/// Google Street View (`output=svembed`) iframe on Flutter Web.
+Widget? buildLiveRouteMapEmbed({
+  required double driverLat,
+  required double driverLng,
+  required double pickupLat,
+  required double pickupLng,
+  bool streetView = false,
+}) {
+  final dLat = driverLat.toStringAsFixed(4);
+  final dLng = driverLng.toStringAsFixed(4);
+  final pLat = pickupLat.toStringAsFixed(4);
+  final pLng = pickupLng.toStringAsFixed(4);
+  final mode = streetView ? 'sv' : 'route';
+  final viewType = 'cij-live-$mode-$dLat-$dLng-$pLat-$pLng';
+
+  if (!_registeredViewTypes.contains(viewType)) {
+    _registeredViewTypes.add(viewType);
+    final sameSpot =
+        (driverLat - pickupLat).abs() < 0.0004 &&
+        (driverLng - pickupLng).abs() < 0.0004;
+    final String embedUrl;
+    if (streetView) {
+      embedUrl =
+          'https://maps.google.com/maps?layer=c&cbll=$dLat,$dLng&cbp=12,0,,0,0&output=svembed&hl=id';
+    } else if (sameSpot) {
+      embedUrl =
+          'https://maps.google.com/maps?q=$pLat,$pLng&z=17&t=m&output=embed&hl=id';
+    } else {
+      embedUrl =
+          'https://maps.google.com/maps?saddr=$dLat,$dLng&daddr=$pLat,$pLng&output=embed&hl=id';
+    }
+
+    ui_web.platformViewRegistry.registerViewFactory(viewType, (int viewId) {
+      final iframe =
+          _document.callMethod<JSObject>('createElement'.toJS, 'iframe'.toJS);
+      iframe.setProperty('src'.toJS, embedUrl.toJS);
+      iframe.setProperty('loading'.toJS, 'lazy'.toJS);
+      iframe.setProperty(
+        'referrerPolicy'.toJS,
+        'no-referrer-when-downgrade'.toJS,
+      );
+      iframe.setProperty('allowFullScreen'.toJS, true.toJS);
+
+      final style = iframe.getProperty<JSObject>('style'.toJS);
+      style.setProperty('border'.toJS, '0'.toJS);
+      style.setProperty('width'.toJS, '100%'.toJS);
+      style.setProperty('height'.toJS, '100%'.toJS);
+      style.setProperty('display'.toJS, 'block'.toJS);
+
+      return iframe;
+    });
+  }
+
+  return HtmlElementView(
+    key: ValueKey(viewType),
+    viewType: viewType,
+  );
+}
+
 /// Requests the user's real live GPS coordinates from browser navigator.geolocation.
 Future<({double lat, double lng})?> getBrowserGpsPosition() async {
   try {
@@ -102,6 +162,29 @@ Future<({double lat, double lng})?> getBrowserGpsPosition() async {
 void openInGoogleMaps(double lat, double lng) {
   try {
     final url = 'https://www.google.com/maps/search/?api=1&query=$lat,$lng';
+    _window.callMethod<JSAny?>('open'.toJS, url.toJS, '_blank'.toJS);
+  } catch (_) {}
+}
+
+/// Opens Google Street View panorama at the driver's live location.
+void openGoogleStreetView(double lat, double lng) {
+  try {
+    final url =
+        'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=$lat,$lng';
+    _window.callMethod<JSAny?>('open'.toJS, url.toJS, '_blank'.toJS);
+  } catch (_) {}
+}
+
+/// Opens turn-by-turn Google Maps directions from driver to pickup point.
+void openGoogleDirections({
+  required double fromLat,
+  required double fromLng,
+  required double toLat,
+  required double toLng,
+}) {
+  try {
+    final url =
+        'https://www.google.com/maps/dir/?api=1&origin=$fromLat,$fromLng&destination=$toLat,$toLng&travelmode=driving';
     _window.callMethod<JSAny?>('open'.toJS, url.toJS, '_blank'.toJS);
   } catch (_) {}
 }

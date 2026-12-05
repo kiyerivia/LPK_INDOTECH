@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import '../../models/app_models.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/google_map_embed_stub.dart'
+    if (dart.library.js_interop) '../../widgets/google_map_embed_web.dart'
+    as gmaps;
 
 class MitraOrderScreen extends StatelessWidget {
   final AppState appState;
@@ -496,6 +499,61 @@ class MitraOrderScreen extends StatelessWidget {
           InfoRow(icon: Icons.location_on_rounded, label: 'Alamat Siswa', value: trip.pickupAddress),
           InfoRow(icon: Icons.access_time_rounded, label: 'Slot', value: trip.timeSlot),
           InfoRow(icon: Icons.payments_rounded, label: 'Insentif Cair Setelah Sesi', value: formatRupiah(trip.mitraEarning), valueColor: AppColors.emerald),
+          if (trip.stage == TripStage.accepted || trip.stage == TripStage.onTheWay) ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: NeonButton(
+                    label: 'Update GPS Live',
+                    icon: Icons.my_location_rounded,
+                    outlined: true,
+                    color: AppColors.primary,
+                    onPressed: () async {
+                      final gps = await gmaps.getBrowserGpsPosition();
+                      final lat = gps?.lat ??
+                          (trip.driverLat + (trip.pickupLat - trip.driverLat) * 0.4);
+                      final lng = gps?.lng ??
+                          (trip.driverLng + (trip.pickupLng - trip.driverLng) * 0.4);
+                      appState.updateOrderDriverLocation(
+                        orderId: trip.id,
+                        lat: lat,
+                        lng: lng,
+                        trackingNote: trip.stage == TripStage.onTheWay
+                            ? 'Mitra bergerak mendekati lokasi siswa'
+                            : 'Posisi awal mitra disinkronkan',
+                      );
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Lokasi live dikirim ke aplikasi siswa.'),
+                            backgroundColor: AppColors.primary,
+                          ),
+                        );
+                      }
+                    },
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: NeonButton(
+                    label: 'Buka Rute Maps',
+                    icon: Icons.map_rounded,
+                    outlined: true,
+                    color: AppColors.emerald,
+                    onPressed: () {
+                      gmaps.openGoogleDirections(
+                        fromLat: trip.driverLat,
+                        fromLng: trip.driverLng,
+                        toLat: trip.pickupLat,
+                        toLng: trip.pickupLng,
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ],
           const SizedBox(height: 12),
           NeonButton(
             label: actionLabel,

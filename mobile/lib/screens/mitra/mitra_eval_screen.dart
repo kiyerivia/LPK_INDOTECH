@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../models/app_models.dart';
 import '../../theme/app_theme.dart';
@@ -27,6 +28,25 @@ class _MitraEvalScreenState extends State<MitraEvalScreen> {
   };
 
   @override
+  void initState() {
+    super.initState();
+    unawaited(widget.appState.refreshSync());
+    _loadModuleDraft(_selectedModuleId);
+  }
+
+  void _loadModuleDraft(String moduleId) {
+    final mod = widget.appState.modules
+        .where((m) => m.id == moduleId)
+        .cast<CurriculumModule?>()
+        .firstOrNull;
+    if (mod == null) return;
+    if (mod.score != null) {
+      _score = mod.score!.toDouble().clamp(60, 100);
+    }
+    _notesCtrl.text = mod.instructorNotes ?? '';
+  }
+
+  @override
   void dispose() {
     _notesCtrl.dispose();
     super.dispose();
@@ -48,10 +68,18 @@ class _MitraEvalScreenState extends State<MitraEvalScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 108),
-      child: Column(
+    final selectedMod = widget.appState.modules
+        .where((m) => m.id == _selectedModuleId)
+        .cast<CurriculumModule?>()
+        .firstOrNull;
+
+    return RefreshIndicator(
+      onRefresh: widget.appState.refreshSync,
+      color: AppColors.primary,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 108),
+        child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           GlassCard(
@@ -79,12 +107,33 @@ class _MitraEvalScreenState extends State<MitraEvalScreen> {
                   dropdownColor: Colors.white,
                   style: const TextStyle(color: AppColors.textPrimary, fontSize: 12, fontWeight: FontWeight.w600),
                   items: widget.appState.modules
-                      .map((m) => DropdownMenuItem(value: m.id, child: Text(m.title, overflow: TextOverflow.ellipsis)))
+                      .map(
+                        (m) => DropdownMenuItem(
+                          value: m.id,
+                          child: Text(
+                            m.score != null ? '${m.title} (${m.score}/100)' : m.title,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      )
                       .toList(),
                   onChanged: (v) {
-                    if (v != null) setState(() => _selectedModuleId = v);
+                    if (v != null) {
+                      setState(() {
+                        _selectedModuleId = v;
+                        _loadModuleDraft(v);
+                      });
+                    }
                   },
                 ),
+                if (selectedMod?.score != null) ...[
+                  const SizedBox(height: 8),
+                  StatusPill(
+                    label: 'Tersimpan & disinkronkan: ${selectedMod!.score}/100',
+                    color: AppColors.emerald,
+                    icon: Icons.cloud_done_rounded,
+                  ),
+                ],
 
                 const SizedBox(height: 16),
                 const Text('Checklist Keterampilan Lapangan:', style: TextStyle(color: AppColors.textPrimary, fontSize: 12, fontWeight: FontWeight.w700)),
@@ -178,6 +227,7 @@ class _MitraEvalScreenState extends State<MitraEvalScreen> {
           ),
         ],
       ),
+    ),
     );
   }
 }
