@@ -103,7 +103,7 @@ class _SiswaReportScreenState extends State<SiswaReportScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      '$doneCount dari ${modules.length} modul selesai',
+                      '$doneCount dari ${modules.length} pertemuan selesai',
                       style: const TextStyle(
                         color: AppColors.textSecondary,
                         fontSize: 11,
@@ -128,7 +128,7 @@ class _SiswaReportScreenState extends State<SiswaReportScreen> {
             children: [
               const Expanded(
                 child: Text(
-                  'Kurikulum & Nilai dari Instruktur',
+                  'Pelatihan & Nilai dari Instruktur',
                   style: TextStyle(
                     color: AppColors.textPrimary,
                     fontSize: 15,
@@ -211,14 +211,16 @@ class _SiswaReportScreenState extends State<SiswaReportScreen> {
                                 fontSize: 13,
                               ),
                             ),
-                            const SizedBox(height: 2),
-                            Text(
-                              m.subtitle,
-                              style: const TextStyle(
-                                color: AppColors.textMuted,
-                                fontSize: 11,
+                            if (m.subtitle.trim().isNotEmpty) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                'Materi: ${m.subtitle}',
+                                style: const TextStyle(
+                                  color: AppColors.textMuted,
+                                  fontSize: 11,
+                                ),
                               ),
-                            ),
+                            ],
                           ],
                         ),
                       ),
@@ -315,9 +317,199 @@ class _SiswaReportScreenState extends State<SiswaReportScreen> {
               ],
             ),
           ),
+
+          if (widget.appState.simCertificates.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            const Text(
+              'E-Sertifikat Pelatihan Teori SIM',
+              style: TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 10),
+            ...widget.appState.simCertificates.map((cert) {
+              return GlassCard(
+                key: ValueKey('rapor-sim-cert-${cert.id}'),
+                highlight: true,
+                highlightColor: AppColors.emerald,
+                margin: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.all(15),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF282320),
+                            borderRadius: BorderRadius.circular(11),
+                          ),
+                          child: const Icon(
+                            Icons.badge_rounded,
+                            color: Color(0xFFF3C64F),
+                            size: 20,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'E-Sertifikat ${cert.simName}',
+                                style: const TextStyle(
+                                  color: AppColors.textPrimary,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 14,
+                                ),
+                              ),
+                              Text(
+                                '${cert.certificateNumber} • Skor ${cert.score}/100',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: AppColors.textSecondary,
+                                  fontSize: 11,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const StatusPill(
+                          label: 'LULUS',
+                          color: AppColors.emerald,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    InfoRow(
+                      icon: Icons.person_rounded,
+                      label: 'Peserta',
+                      value: cert.participantName,
+                    ),
+                    InfoRow(
+                      icon: Icons.credit_card_rounded,
+                      label: 'NIK',
+                      value: cert.nik,
+                    ),
+                    const SizedBox(height: 10),
+                    NeonButton(
+                      label: 'Buka E-Sertifikat untuk Satpas',
+                      icon: Icons.workspace_premium_rounded,
+                      color: AppColors.emerald,
+                      width: double.infinity,
+                      onPressed: () => _showSimCertificateModal(context, cert),
+                    ),
+                  ],
+                ),
+              );
+            }),
+          ],
         ],
       ),
     ),
+    );
+  }
+
+  void _showSimCertificateModal(BuildContext context, SimExamCertificate cert) {
+    showDialog(
+      context: context,
+      builder: (_) => Dialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24),
+          side: BorderSide(
+            color: AppColors.amber.withValues(alpha: 0.55),
+            width: 1.5,
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.workspace_premium_rounded,
+                color: AppColors.amber,
+                size: 48,
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'E-SERTIFIKAT PELATIHAN TEORI SIM',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Color(0xFF946200),
+                  fontWeight: FontWeight.w900,
+                  fontSize: 12,
+                  letterSpacing: 0.8,
+                ),
+              ),
+              const SizedBox(height: 2),
+              const Text(
+                'LPK CITRA INDOTECH JAYA • TERVERIFIKASI',
+                style: TextStyle(color: AppColors.textMuted, fontSize: 10),
+              ),
+              const Divider(height: 20),
+              Text(
+                cert.participantName,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 19,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const SizedBox(height: 6),
+              StatusPill(
+                label: '${cert.simName} • SKOR ${cert.score}/100',
+                color: AppColors.emerald,
+                icon: Icons.verified_rounded,
+              ),
+              const SizedBox(height: 12),
+              InfoRow(
+                icon: Icons.confirmation_number_rounded,
+                label: 'Nomor',
+                value: cert.certificateNumber,
+              ),
+              InfoRow(
+                icon: Icons.credit_card_rounded,
+                label: 'NIK',
+                value: cert.nik,
+              ),
+              InfoRow(
+                icon: Icons.location_on_rounded,
+                label: 'Alamat',
+                value: cert.address,
+              ),
+              InfoRow(
+                icon: Icons.calendar_today_rounded,
+                label: 'Terbit',
+                value: cert.issuedDateLabel,
+              ),
+              const SizedBox(height: 10),
+              const Text(
+                'Bawa dan tunjukkan E-Sertifikat LPK ini saat pengurusan SIM di Satpas Polres.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 11,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 14),
+              NeonButton(
+                label: 'Tutup',
+                width: double.infinity,
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 

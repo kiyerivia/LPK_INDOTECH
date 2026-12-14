@@ -269,7 +269,54 @@ class DrivingPackage {
   }
 }
 
+class PlannedSession {
+  final int sessionNumber;
+  final DateTime date;
+  final String timeSlot;
+  final String area;
+
+  const PlannedSession({
+    required this.sessionNumber,
+    required this.date,
+    required this.timeSlot,
+    required this.area,
+  });
+
+  PlannedSession copyWith({
+    int? sessionNumber,
+    DateTime? date,
+    String? timeSlot,
+    String? area,
+  }) {
+    return PlannedSession(
+      sessionNumber: sessionNumber ?? this.sessionNumber,
+      date: date ?? this.date,
+      timeSlot: timeSlot ?? this.timeSlot,
+      area: area ?? this.area,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'sessionNumber': sessionNumber,
+        'dateIso': date.toIso8601String(),
+        'timeSlot': timeSlot,
+        'area': area,
+      };
+
+  static PlannedSession fromJson(Map<String, dynamic> json) {
+    return PlannedSession(
+      sessionNumber: (json['sessionNumber'] as num?)?.toInt() ?? 1,
+      date: DateTime.tryParse(json['dateIso']?.toString() ?? '') ?? DateTime.now(),
+      timeSlot: json['timeSlot']?.toString() ?? '08:00 - 10:00 WIB',
+      area: json['area']?.toString() ?? 'Purwokerto Utara',
+    );
+  }
+}
+
 class BookingOrder {
+  static const int maxReschedules = 3;
+  static const int maxSessionsPerDay = 2;
+
   final String id;
   final ServiceCategory serviceCategory;
   final String studentName;
@@ -295,6 +342,8 @@ class BookingOrder {
   final double driverLat;
   final double driverLng;
   final String trackingNote;
+  final List<PlannedSession> scheduledSessions;
+  final int rescheduleCount;
 
   const BookingOrder({
     required this.id,
@@ -322,7 +371,12 @@ class BookingOrder {
     this.driverLat = -7.4198,
     this.driverLng = 109.2392,
     this.trackingNote = '',
+    this.scheduledSessions = const [],
+    this.rescheduleCount = 0,
   });
+
+  int get remainingReschedules =>
+      (maxReschedules - rescheduleCount).clamp(0, maxReschedules);
 
   double get liveDistanceKm {
     const earthRadiusKm = 6371.0;
@@ -350,6 +404,9 @@ class BookingOrder {
   }
 
   BookingOrder copyWith({
+    String? pickupAddress,
+    DateTime? date,
+    String? timeSlot,
     TripStage? stage,
     int? studentRating,
     double? pickupLat,
@@ -357,13 +414,15 @@ class BookingOrder {
     double? driverLat,
     double? driverLng,
     String? trackingNote,
+    List<PlannedSession>? scheduledSessions,
+    int? rescheduleCount,
   }) {
     return BookingOrder(
       id: id,
       serviceCategory: serviceCategory,
       studentName: studentName,
       studentPhone: studentPhone,
-      pickupAddress: pickupAddress,
+      pickupAddress: pickupAddress ?? this.pickupAddress,
       destinationAddress: destinationAddress,
       distanceKm: distanceKm,
       instructorId: instructorId,
@@ -371,8 +430,8 @@ class BookingOrder {
       carInfo: carInfo,
       transmission: transmission,
       packageName: packageName,
-      date: date,
-      timeSlot: timeSlot,
+      date: date ?? this.date,
+      timeSlot: timeSlot ?? this.timeSlot,
       totalPrice: totalPrice,
       mitraEarning: mitraEarning,
       sessionIndex: sessionIndex,
@@ -384,6 +443,8 @@ class BookingOrder {
       driverLat: driverLat ?? this.driverLat,
       driverLng: driverLng ?? this.driverLng,
       trackingNote: trackingNote ?? this.trackingNote,
+      scheduledSessions: scheduledSessions ?? this.scheduledSessions,
+      rescheduleCount: rescheduleCount ?? this.rescheduleCount,
     );
   }
 
@@ -413,12 +474,23 @@ class BookingOrder {
         'driverLat': driverLat,
         'driverLng': driverLng,
         'trackingNote': trackingNote,
+        'scheduledSessions': scheduledSessions.map((s) => s.toJson()).toList(),
+        'rescheduleCount': rescheduleCount,
         'updatedAt': updatedAt,
       };
 
   static BookingOrder fromJson(Map<String, dynamic> json) {
     final catName = json['serviceCategory']?.toString() ?? 'drivingCourse';
     final stageName = json['stage']?.toString() ?? 'pending';
+    final rawSessions = json['scheduledSessions'];
+    final sessions = <PlannedSession>[];
+    if (rawSessions is List) {
+      for (final s in rawSessions) {
+        if (s is Map) {
+          sessions.add(PlannedSession.fromJson(Map<String, dynamic>.from(s)));
+        }
+      }
+    }
     return BookingOrder(
       id: json['id']?.toString() ?? '',
       serviceCategory: ServiceCategory.values.firstWhere(
@@ -451,6 +523,8 @@ class BookingOrder {
       driverLat: (json['driverLat'] as num?)?.toDouble() ?? -7.4198,
       driverLng: (json['driverLng'] as num?)?.toDouble() ?? 109.2392,
       trackingNote: json['trackingNote']?.toString() ?? '',
+      scheduledSessions: sessions,
+      rescheduleCount: (json['rescheduleCount'] as num?)?.toInt() ?? 0,
     );
   }
 }
@@ -473,6 +547,7 @@ class CurriculumModule {
   });
 
   CurriculumModule copyWith({
+    String? subtitle,
     bool? completed,
     int? score,
     String? instructorNotes,
@@ -480,7 +555,7 @@ class CurriculumModule {
     return CurriculumModule(
       id: id,
       title: title,
-      subtitle: subtitle,
+      subtitle: subtitle ?? this.subtitle,
       completed: completed ?? this.completed,
       score: score ?? this.score,
       instructorNotes: instructorNotes ?? this.instructorNotes,
@@ -614,6 +689,77 @@ class GraduationRecord {
   }
 }
 
+class SimExamCertificate {
+  final String id;
+  final String certificateNumber;
+  final String simPackageId;
+  final String simName;
+  final String participantName;
+  final String nik;
+  final String phone;
+  final String address;
+  final int score;
+  final int correctAnswers;
+  final int totalQuestions;
+  final int pricePaid;
+  final String paymentMethod;
+  final String issuedDateLabel;
+
+  const SimExamCertificate({
+    required this.id,
+    required this.certificateNumber,
+    required this.simPackageId,
+    required this.simName,
+    required this.participantName,
+    required this.nik,
+    required this.phone,
+    required this.address,
+    required this.score,
+    required this.correctAnswers,
+    required this.totalQuestions,
+    required this.pricePaid,
+    required this.paymentMethod,
+    required this.issuedDateLabel,
+  });
+
+  Map<String, dynamic> toJson(int updatedAt) => {
+        'id': id,
+        'certificateNumber': certificateNumber,
+        'simPackageId': simPackageId,
+        'simName': simName,
+        'participantName': participantName,
+        'nik': nik,
+        'phone': phone,
+        'address': address,
+        'score': score,
+        'correctAnswers': correctAnswers,
+        'totalQuestions': totalQuestions,
+        'pricePaid': pricePaid,
+        'paymentMethod': paymentMethod,
+        'issuedDateLabel': issuedDateLabel,
+        'updatedAt': updatedAt,
+      };
+
+  static SimExamCertificate fromJson(Map<String, dynamic> json) {
+    return SimExamCertificate(
+      id: json['id']?.toString() ?? '',
+      certificateNumber: json['certificateNumber']?.toString() ?? '-',
+      simPackageId: json['simPackageId']?.toString() ?? 'PKG-SIM-A',
+      simName: json['simName']?.toString() ?? 'SIM A',
+      participantName: json['participantName']?.toString() ?? 'Peserta',
+      nik: json['nik']?.toString() ?? '-',
+      phone: json['phone']?.toString() ?? '-',
+      address: json['address']?.toString() ?? '-',
+      score: (json['score'] as num?)?.toInt() ?? 0,
+      correctAnswers: (json['correctAnswers'] as num?)?.toInt() ?? 0,
+      totalQuestions: (json['totalQuestions'] as num?)?.toInt() ?? 10,
+      pricePaid: (json['pricePaid'] as num?)?.toInt() ?? 0,
+      paymentMethod: json['paymentMethod']?.toString() ?? 'QRIS Instan',
+      issuedDateLabel: json['issuedDateLabel']?.toString() ?? '-',
+    );
+  }
+}
+
 class WalletTransaction {
   final String id;
   final String title;
@@ -743,6 +889,7 @@ class AppState extends ChangeNotifier {
   final Map<String, int> _moduleUpdatedAt = {};
   final Map<String, int> _corporateUpdatedAt = {};
   final Map<String, int> _complaintUpdatedAt = {};
+  final Map<String, int> _simCertUpdatedAt = {};
   int _splitUpdatedAt = 0;
   final Set<String> _creditedOrderIds = {};
 
@@ -785,6 +932,7 @@ class AppState extends ChangeNotifier {
       orders.isNotEmpty ||
       corporateRequests.isNotEmpty ||
       complaints.isNotEmpty ||
+      simCertificates.isNotEmpty ||
       modules.any((m) => m.completed || m.score != null) ||
       _splitUpdatedAt > 0;
 
@@ -1009,86 +1157,134 @@ class AppState extends ChangeNotifier {
       ],
     ),
 
-    // --- PAKET PELATIHAN SIM (SEMUA GOLONGAN) ---
+    // --- PAKET PELATIHAN SIM (TERPISAH PER GOLONGAN, KHUSUS UJI SOAL TEORI + E-SERTIFIKAT) ---
     const DrivingPackage(
       id: 'PKG-SIM-C',
-      name: 'SIM C / C1',
+      name: 'SIM C',
       category: PackageCategory.sim,
-      transmissionTag: 'Roda Dua & Motor Besar',
-      durationLabel: '3x Latihan',
+      transmissionTag: 'Sepeda Motor ≤ 250 cc',
+      durationLabel: 'Uji Teori + E-Sertifikat',
       description:
-          'Latihan lintasan ujian praktik Satpas roda dua: keseimbangan angka 8, zig-zag, rem darurat, dan bedah soal teori.',
-      sessions: 3,
-      price: 250000,
+          'Pelatihan dan ujian soal teori lalu lintas khusus sepeda motor berkapasitas hingga 250 cc. Setelah lulus mengerjakan soal, peserta langsung mendapatkan E-Sertifikat LPK untuk dibawa ke Satpas SIM.',
+      sessions: 1,
+      price: 150000,
       features: [
-        '3x praktik lintasan uji SIM C/C1',
-        'Bank soal & tryout uji teori Korlantas',
-        'Pendampingan pemberkasan Satpas',
+        'Registrasi peserta (Nama, NIK & alamat sesuai e-KTP)',
+        'Bank soal & ujian teori resmi SIM C (≤ 250 cc)',
+        'Terbit E-Sertifikat LPK resmi untuk pengurusan ke Satpas',
+      ],
+    ),
+    const DrivingPackage(
+      id: 'PKG-SIM-C1',
+      name: 'SIM C1',
+      category: PackageCategory.sim,
+      transmissionTag: 'Motor Besar (Moge) > 250 cc',
+      durationLabel: 'Uji Teori + E-Sertifikat',
+      description:
+          'Pelatihan dan ujian soal teori khusus pengendara motor besar (moge) roda dua berkapasitas di atas 250 cc hingga 500+ cc. Lulus uji teori langsung terbit E-Sertifikat LPK untuk berkas ke Satpas SIM.',
+      sessions: 1,
+      price: 200000,
+      features: [
+        'Registrasi peserta (Nama, NIK & alamat sesuai e-KTP)',
+        'Bank soal & ujian teori khusus motor besar SIM C1 (> 250 cc)',
+        'Terbit E-Sertifikat LPK resmi untuk pengurusan ke Satpas',
       ],
     ),
     const DrivingPackage(
       id: 'PKG-SIM-A',
-      name: 'SIM A Pribadi',
+      name: 'SIM A',
       category: PackageCategory.sim,
       transmissionTag: 'Mobil Penumpang Pribadi',
-      durationLabel: '4x Latihan',
+      durationLabel: 'Uji Teori + E-Sertifikat',
       description:
-          'Persiapan terarah menghadapi ujian praktik SIM A di Satpas: parkir seri-paralel, stop tanjakan, dan mundur zig-zag.',
-      sessions: 4,
-      price: 375000,
+          'Pelatihan dan ujian soal teori peraturan lalu lintas untuk pengemudi mobil penumpang pribadi. Fokus pengerjaan soal teori hingga lulus dan otomatis menerbitkan E-Sertifikat LPK siap bawa ke Satpas.',
+      sessions: 1,
+      price: 225000,
       isPopular: true,
       features: [
-        '4x simulasi lintasan uji Satpas SIM A',
-        'Bedah rambu & tes teori peraturan lalu lintas',
-        'Surat pengantar & E-Sertifikat LPK',
+        'Registrasi peserta (Nama, NIK & alamat sesuai e-KTP)',
+        'Bank soal & ujian teori peraturan lalu lintas SIM A',
+        'Terbit E-Sertifikat LPK resmi untuk pengurusan ke Satpas',
       ],
     ),
     const DrivingPackage(
       id: 'PKG-SIM-AU',
       name: 'SIM A Umum',
       category: PackageCategory.sim,
-      transmissionTag: 'Driver Online & Angkutan',
-      durationLabel: '5x Latihan',
+      transmissionTag: 'Driver Online & Angkutan Umum',
+      durationLabel: 'Uji Teori + E-Sertifikat',
       description:
-          'Untuk calon pengemudi taksi online, travel, dan angkutan penumpang: standar safety passenger, psikotes, dan praktik SIM A Umum.',
-      sessions: 5,
-      price: 525000,
+          'Pelatihan dan ujian soal teori khusus pengemudi angkutan penumpang umum, travel, dan taksi online. Mencakup soal keselamatan penumpang, regulasi angkutan umum, dan terbit E-Sertifikat LPK.',
+      sessions: 1,
+      price: 275000,
       features: [
-        '5x sesi safety & standar driver umum',
-        'Simulasi tes psikologi & kesehatan kerja',
-        'Pendampingan alur pengurusan SIM A Umum',
+        'Registrasi peserta (Nama, NIK & alamat sesuai e-KTP)',
+        'Bank soal & ujian teori standar driver angkutan umum SIM A Umum',
+        'Terbit E-Sertifikat LPK resmi untuk pengurusan ke Satpas',
       ],
     ),
     const DrivingPackage(
       id: 'PKG-SIM-B1',
-      name: 'SIM B1 / B1 Umum',
+      name: 'SIM B1',
       category: PackageCategory.sim,
-      transmissionTag: 'Niaga, Box & Minibus',
-      durationLabel: '6x Latihan',
+      transmissionTag: 'Niaga, Box & Minibus Pribadi (> 3.500 kg)',
+      durationLabel: 'Uji Teori + E-Sertifikat',
       description:
-          'Pelatihan penguasaan dimensi mobil boks, pikap besar, dan minibus (>3.500 kg): manajemen titik buta, spion, dan muatan aman.',
-      sessions: 6,
-      price: 750000,
+          'Pelatihan dan ujian soal teori untuk pengemudi kendaraan bermotor pribadi dengan bobot di atas 3.500 kg (mobil boks, pikap besar, minibus). Lulus soal langsung terbit E-Sertifikat LPK.',
+      sessions: 1,
+      price: 350000,
       features: [
-        '6x sesi teknik kendaraan niaga/minibus',
-        'Manuver sudut buta & rem bertahap',
-        'Pendampingan sertifikasi & uji SIM B1',
+        'Registrasi peserta (Nama, NIK & alamat sesuai e-KTP)',
+        'Bank soal & ujian teori muatan, dimensi & rambu SIM B1',
+        'Terbit E-Sertifikat LPK resmi untuk pengurusan ke Satpas',
+      ],
+    ),
+    const DrivingPackage(
+      id: 'PKG-SIM-B1U',
+      name: 'SIM B1 Umum',
+      category: PackageCategory.sim,
+      transmissionTag: 'Angkutan Barang & Bus Umum (> 3.500 kg)',
+      durationLabel: 'Uji Teori + E-Sertifikat',
+      description:
+          'Pelatihan dan ujian soal teori khusus pengemudi bus dan angkutan barang umum di atas 3.500 kg. Materi soal meliputi regulasi angkutan logistik, keselamatan penumpang, dan E-Sertifikat LPK.',
+      sessions: 1,
+      price: 400000,
+      features: [
+        'Registrasi peserta (Nama, NIK & alamat sesuai e-KTP)',
+        'Bank soal & ujian teori keselamatan logistik & bus SIM B1 Umum',
+        'Terbit E-Sertifikat LPK resmi untuk pengurusan ke Satpas',
       ],
     ),
     const DrivingPackage(
       id: 'PKG-SIM-B2',
-      name: 'SIM B2 / B2 Umum',
+      name: 'SIM B2',
       category: PackageCategory.sim,
-      transmissionTag: 'Truk Berat & Gandengan',
-      durationLabel: '8x Latihan',
+      transmissionTag: 'Alat Berat & Truk Gandeng Pribadi',
+      durationLabel: 'Uji Teori + E-Sertifikat',
       description:
-          'Pembinaan pengemudi kendaraan berat, truk engkel/tronton, hingga gandengan: wide-turn tikungan, pre-trip check, dan uji SIM B2.',
-      sessions: 8,
-      price: 1150000,
+          'Pelatihan dan ujian soal teori khusus pengemudi kendaraan alat berat, truk penarik, dan kendaraan gandengan pribadi. Selesai mengerjakan soal teori langsung terbit E-Sertifikat LPK.',
+      sessions: 1,
+      price: 475000,
       features: [
-        '8x sesi kendali berat & anti-jackknife',
-        'Inspeksi pra-jalan & keselamatan logistik',
-        'Pendampingan kompetensi uji SIM B2',
+        'Registrasi peserta (Nama, NIK & alamat sesuai e-KTP)',
+        'Bank soal & ujian teori alat berat & kendaraan gandeng SIM B2',
+        'Terbit E-Sertifikat LPK resmi untuk pengurusan ke Satpas',
+      ],
+    ),
+    const DrivingPackage(
+      id: 'PKG-SIM-B2U',
+      name: 'SIM B2 Umum',
+      category: PackageCategory.sim,
+      transmissionTag: 'Truk Berat, Kontainer & Gandengan Umum',
+      durationLabel: 'Uji Teori + E-Sertifikat',
+      description:
+          'Pelatihan dan ujian soal teori khusus pengemudi angkutan barang berat umum, tronton, kontainer, dan truk gandeng komersial. Lulus ujian soal langsung terbit E-Sertifikat LPK untuk Satpas.',
+      sessions: 1,
+      price: 550000,
+      features: [
+        'Registrasi peserta (Nama, NIK & alamat sesuai e-KTP)',
+        'Bank soal & ujian teori regulasi angkutan berat komersial SIM B2 Umum',
+        'Terbit E-Sertifikat LPK resmi untuk pengurusan ke Satpas',
       ],
     ),
   ];
@@ -1103,38 +1299,39 @@ class AppState extends ChangeNotifier {
   final List<CurriculumModule> modules = [
     const CurriculumModule(
       id: 'MOD-1',
-      title: 'Modul 1: Pengenalan dan Ergonomi',
-      subtitle: 'Panel instrumen, spion, posisi duduk, dan pemeriksaan awal',
+      title: 'Pertemuan 1',
+      subtitle: '',
       completed: false,
     ),
     const CurriculumModule(
       id: 'MOD-2',
-      title: 'Modul 2: Dasar Setir dan Pindah Gigi',
-      subtitle: 'Koordinasi pedal, belok halus, dan pengereman bertahap',
+      title: 'Pertemuan 2',
+      subtitle: '',
       completed: false,
     ),
     const CurriculumModule(
       id: 'MOD-3',
-      title: 'Modul 3: Stop dan Go Tanjakan',
-      subtitle: 'Teknik rem tangan dan setengah kopling di tanjakan',
+      title: 'Pertemuan 3',
+      subtitle: '',
       completed: false,
     ),
     const CurriculumModule(
       id: 'MOD-4',
-      title: 'Modul 4: Parkir dan Jalan Raya',
-      subtitle: 'Parkir seri, paralel, dan lalu lintas padat',
+      title: 'Pertemuan 4',
+      subtitle: '',
       completed: false,
     ),
     const CurriculumModule(
       id: 'MOD-5',
-      title: 'Modul 5: Simulasi Ujian SIM A',
-      subtitle: 'Uji rambu, lintasan zig-zag, dan kesiapan Satpas',
+      title: 'Pertemuan 5',
+      subtitle: '',
       completed: false,
     ),
   ];
 
   final List<PendingMitra> pendingMitras = [];
   final List<GraduationRecord> graduations = [];
+  final List<SimExamCertificate> simCertificates = [];
   final List<WalletTransaction> walletTransactions = [];
   final List<CorporateTrainingRequest> corporateRequests = [];
   final List<ComplaintReport> complaints = [];
@@ -1370,10 +1567,13 @@ class AppState extends ChangeNotifier {
     int? customTotalPrice,
     double? pickupLat,
     double? pickupLng,
+    List<PlannedSession> plannedSessions = const [],
   }) {
     final finalPrice = customTotalPrice ?? package.price;
     final mitraTotalShare = (finalPrice * mitraSplitPercent / 100).round();
-    final studentBase = coordsForArea(studentLocation);
+    final studentBase = coordsForArea(
+      plannedSessions.isNotEmpty ? plannedSessions.first.area : studentLocation,
+    );
     final driverBase = coordsForArea(instructor.area);
     final pLat = pickupLat ?? studentBase.lat;
     final pLng = pickupLng ?? studentBase.lng;
@@ -1383,6 +1583,16 @@ class AppState extends ChangeNotifier {
     final dLng = (driverBase.lat == pLat && driverBase.lng == pLng)
         ? pLng - 0.0094 + (instructor.mapX - 0.5) * 0.008
         : driverBase.lng + (instructor.mapX - 0.5) * 0.006;
+    final effectiveSessions = plannedSessions.isNotEmpty
+        ? plannedSessions
+        : [
+            PlannedSession(
+              sessionNumber: 1,
+              date: date,
+              timeSlot: timeSlot,
+              area: studentLocation,
+            ),
+          ];
     final newOrder = BookingOrder(
       id: 'ORD-${9822 + orders.length}',
       serviceCategory: serviceCategory,
@@ -1401,22 +1611,150 @@ class AppState extends ChangeNotifier {
                   package.category == PackageCategory.matic)
               ? '${package.name} (${package.category.shortLabel})'
               : package.name,
-      date: date,
-      timeSlot: timeSlot,
+      date: effectiveSessions.first.date,
+      timeSlot: effectiveSessions.first.timeSlot,
       totalPrice: finalPrice,
       mitraEarning: mitraTotalShare,
       sessionIndex: 1,
-      totalSessions: serviceCategory == ServiceCategory.certificationTest ? 1 : package.sessions,
+      totalSessions: serviceCategory == ServiceCategory.certificationTest
+          ? 1
+          : package.sessions,
       stage: TripStage.pending,
       pickupLat: pLat,
       pickupLng: pLng,
       driverLat: double.parse(dLat.toStringAsFixed(5)),
       driverLng: double.parse(dLng.toStringAsFixed(5)),
       trackingNote: 'Menunggu konfirmasi mitra',
+      scheduledSessions: effectiveSessions,
+      rescheduleCount: 0,
     );
     orders.insert(0, newOrder);
     _orderUpdatedAt[newOrder.id] = _nextTs();
     _notifyChanged(sync: true);
+  }
+
+  /// Validates and reschedules one planned session on an active booking order.
+  /// Returns null on success, or a human-readable Indonesian error message.
+  String? rescheduleOrderSession({
+    required String orderId,
+    required int sessionIndex,
+    required DateTime newDate,
+    required String newTimeSlot,
+    required String newArea,
+  }) {
+    final idx = orders.indexWhere((o) => o.id == orderId);
+    if (idx == -1) return 'Order tidak ditemukan.';
+    final order = orders[idx];
+    if (order.rescheduleCount >= BookingOrder.maxReschedules) {
+      return 'Batas maksimal perubahan jadwal (${BookingOrder.maxReschedules}x) sudah tercapai.';
+    }
+
+    final sessions = order.scheduledSessions.isNotEmpty
+        ? List<PlannedSession>.from(order.scheduledSessions)
+        : [
+            PlannedSession(
+              sessionNumber: 1,
+              date: order.date,
+              timeSlot: order.timeSlot,
+              area: studentLocation,
+            ),
+          ];
+    if (sessionIndex < 0 || sessionIndex >= sessions.length) {
+      return 'Sesi latihan tidak valid.';
+    }
+
+    int sameDayCount = 0;
+    for (var i = 0; i < sessions.length; i++) {
+      if (i == sessionIndex) continue;
+      final s = sessions[i];
+      final sameDay = s.date.year == newDate.year &&
+          s.date.month == newDate.month &&
+          s.date.day == newDate.day;
+      if (sameDay) {
+        sameDayCount++;
+        if (s.timeSlot == newTimeSlot) {
+          return 'Jam $newTimeSlot di tanggal tersebut sudah dipakai sesi #${s.sessionNumber}.';
+        }
+      }
+    }
+    if (sameDayCount >= BookingOrder.maxSessionsPerDay) {
+      return 'Maksimal ${BookingOrder.maxSessionsPerDay} kali latihan dalam 1 hari.';
+    }
+
+    sessions[sessionIndex] = sessions[sessionIndex].copyWith(
+      date: newDate,
+      timeSlot: newTimeSlot,
+      area: newArea,
+    );
+
+    final firstSession = sessions.first;
+    final areaCoords = coordsForArea(firstSession.area);
+    orders[idx] = order.copyWith(
+      date: firstSession.date,
+      timeSlot: firstSession.timeSlot,
+      pickupAddress: sessionIndex == 0
+          ? '$newArea (${order.pickupAddress.split('(').first.trim()})'
+          : order.pickupAddress,
+      pickupLat: sessionIndex == 0 ? areaCoords.lat : order.pickupLat,
+      pickupLng: sessionIndex == 0 ? areaCoords.lng : order.pickupLng,
+      scheduledSessions: sessions,
+      rescheduleCount: order.rescheduleCount + 1,
+    );
+    _orderUpdatedAt[order.id] = _nextTs();
+    _notifyChanged(sync: true);
+    return null;
+  }
+
+  /// Records a passed SIM Theory Exam and issues an official LPK E-Certificate.
+  SimExamCertificate recordSimExamCertificate({
+    required DrivingPackage simPackage,
+    required String participantName,
+    required String nik,
+    required String phone,
+    required String address,
+    required int score,
+    required int correctAnswers,
+    required int totalQuestions,
+    required String paymentMethod,
+  }) {
+    final now = DateTime.now();
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'Mei',
+      'Jun',
+      'Jul',
+      'Agu',
+      'Sep',
+      'Okt',
+      'Nov',
+      'Des',
+    ];
+    final dateLabel = '${now.day} ${months[now.month - 1]} ${now.year}';
+    final codeSlug = simPackage.name.toUpperCase().replaceAll(' ', '-');
+    final seq = (simCertificates.length + 1).toString().padLeft(4, '0');
+    final cert = SimExamCertificate(
+      id: 'SIMCERT-${now.millisecondsSinceEpoch}',
+      certificateNumber: 'LPK-CIJ/${now.year}/$codeSlug/$seq',
+      simPackageId: simPackage.id,
+      simName: simPackage.name,
+      participantName: participantName.trim(),
+      nik: nik.trim(),
+      phone: phone.trim(),
+      address: address.trim(),
+      score: score,
+      correctAnswers: correctAnswers,
+      totalQuestions: totalQuestions,
+      pricePaid: simPackage.price,
+      paymentMethod: paymentMethod,
+      issuedDateLabel: dateLabel,
+    );
+    simCertificates.insert(0, cert);
+    _simCertUpdatedAt[cert.id] = _nextTs();
+    _notifyChanged(sync: true);
+    return cert;
   }
 
   void updateOrderStage(String orderId, TripStage newStage) {
@@ -1524,11 +1862,14 @@ class AppState extends ChangeNotifier {
     required String moduleId,
     required int score,
     required String notes,
+    String material = '',
   }) {
     final idx = modules.indexWhere((m) => m.id == moduleId);
     if (idx != -1) {
       final cleanNotes = notes.trim();
+      final cleanMaterial = material.trim();
       modules[idx] = modules[idx].copyWith(
+        subtitle: cleanMaterial.isNotEmpty ? cleanMaterial : modules[idx].subtitle,
         completed: true,
         score: score,
         instructorNotes: cleanNotes.isEmpty ? null : cleanNotes,
@@ -1791,9 +2132,10 @@ class AppState extends ChangeNotifier {
           .map((o) => o.toJson(_orderUpdatedAt[o.id] ?? 1))
           .toList(),
       'modules': modules
-          .where((m) => m.completed || m.score != null)
+          .where((m) => m.completed || m.score != null || m.subtitle.trim().isNotEmpty)
           .map((m) => {
                 'id': m.id,
+                'subtitle': m.subtitle,
                 'completed': m.completed,
                 'score': m.score,
                 'instructorNotes': m.instructorNotes,
@@ -1823,6 +2165,9 @@ class AppState extends ChangeNotifier {
                 'status': c.status,
                 'updatedAt': _complaintUpdatedAt[c.id] ?? 1,
               })
+          .toList(),
+      'simCertificates': simCertificates
+          .map((c) => c.toJson(_simCertUpdatedAt[c.id] ?? 1))
           .toList(),
       'splitConfig': {
         'mitra': mitraSplitPercent,
@@ -1933,12 +2278,16 @@ class AppState extends ChangeNotifier {
         final idx = modules.indexWhere((m) => m.id == id);
         if (idx != -1) {
           final local = modules[idx];
+          final remoteSubtitle = map['subtitle']?.toString();
           final firstGradeWins =
               (remoteCompleted || remoteScore != null) &&
               !local.completed &&
               local.score == null;
           if (ts > (_moduleUpdatedAt[id] ?? 0) || firstGradeWins) {
             modules[idx] = local.copyWith(
+              subtitle: (remoteSubtitle != null && remoteSubtitle.trim().isNotEmpty)
+                  ? remoteSubtitle.trim()
+                  : local.subtitle,
               completed: remoteCompleted,
               score: remoteScore,
               instructorNotes: map['instructorNotes']?.toString(),
@@ -2011,6 +2360,29 @@ class AppState extends ChangeNotifier {
       }
     }
 
+    final rawSimCerts = data['simCertificates'];
+    if (rawSimCerts is List) {
+      for (final item in rawSimCerts) {
+        if (item is! Map) continue;
+        final map = Map<String, dynamic>.from(item);
+        final id = map['id']?.toString() ?? '';
+        if (id.isEmpty) continue;
+        final ts = (map['updatedAt'] as num?)?.toInt() ?? 1;
+        if (ts > (_simCertUpdatedAt[id] ?? 0)) {
+          final cert = SimExamCertificate.fromJson(map);
+          final idx = simCertificates.indexWhere((c) => c.id == id);
+          if (idx == -1) {
+            simCertificates.insert(0, cert);
+          } else {
+            simCertificates[idx] = cert;
+          }
+          _simCertUpdatedAt[id] = ts;
+          _lastTs = max(_lastTs, ts);
+          changed = true;
+        }
+      }
+    }
+
     final rawSplit = data['splitConfig'];
     if (rawSplit is Map) {
       final ts = (rawSplit['updatedAt'] as num?)?.toInt() ?? 0;
@@ -2031,7 +2403,8 @@ class AppState extends ChangeNotifier {
   static int max(int a, int b) => a >= b ? a : b;
 
   int get totalBranchOmzet =>
-      orders.where((o) => o.stage != TripStage.rejected).fold<int>(0, (sum, o) => sum + o.totalPrice);
+      orders.where((o) => o.stage != TripStage.rejected).fold<int>(0, (sum, o) => sum + o.totalPrice) +
+      simCertificates.fold<int>(0, (sum, c) => sum + c.pricePaid);
 
   int get activeStudentCount => orders.map((o) => o.studentName).toSet().length;
 

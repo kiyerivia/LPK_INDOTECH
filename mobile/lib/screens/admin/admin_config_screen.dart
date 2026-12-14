@@ -216,8 +216,8 @@ class _AdminConfigScreenState extends State<AdminConfigScreen> {
 
           const SizedBox(height: 16),
 
-          // Curriculum Standards
-          const Text('Kurikulum Standar LPK (5 Modul)', style: TextStyle(color: AppColors.textPrimary, fontSize: 15, fontWeight: FontWeight.w800)),
+          // Training Sessions Standards
+          const Text('Pelatihan Standar LPK (5 Pertemuan)', style: TextStyle(color: AppColors.textPrimary, fontSize: 15, fontWeight: FontWeight.w800)),
           const SizedBox(height: 10),
           ...appState.modules.map((m) => GlassCard(
                 margin: const EdgeInsets.only(bottom: 8),
@@ -231,7 +231,10 @@ class _AdminConfigScreenState extends State<AdminConfigScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(m.title, style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w700, fontSize: 12)),
-                          Text(m.subtitle, style: const TextStyle(color: AppColors.textMuted, fontSize: 10)),
+                          Text(
+                            m.subtitle.trim().isNotEmpty ? m.subtitle : 'Materi diisi instruktur tiap pertemuan',
+                            style: const TextStyle(color: AppColors.textMuted, fontSize: 10),
+                          ),
                         ],
                       ),
                     ),

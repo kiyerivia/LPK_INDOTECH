@@ -342,6 +342,108 @@ class _SiswaScheduleScreenState extends State<SiswaScheduleScreen> {
           if (order.destinationAddress.isNotEmpty)
             InfoRow(icon: Icons.flag_outlined, label: 'Tujuan', value: order.destinationAddress),
           InfoRow(icon: Icons.access_time_rounded, label: 'Waktu', value: '${order.date.day}/${order.date.month}/${order.date.year} (${order.timeSlot})'),
+          if (order.scheduledSessions.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: AppColors.backgroundAlt,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.borderSubtle),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.event_note_rounded,
+                        size: 14,
+                        color: AppColors.primary,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          'Rencana Jadwal (${order.scheduledSessions.length} sesi)',
+                          style: const TextStyle(
+                            color: AppColors.textPrimary,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        'Ubah: ${order.remainingReschedules}/${BookingOrder.maxReschedules}',
+                        style: TextStyle(
+                          color: order.remainingReschedules > 0
+                              ? AppColors.primary
+                              : AppColors.textMuted,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  ...order.scheduledSessions.take(3).map(
+                    (s) => Padding(
+                      padding: const EdgeInsets.only(bottom: 3),
+                      child: Text(
+                        'Sesi #${s.sessionNumber}: ${s.date.day}/${s.date.month}/${s.date.year} • ${s.timeSlot} (${s.area})',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.textSecondary,
+                          fontSize: 10.5,
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (order.scheduledSessions.length > 3)
+                    Text(
+                      '+${order.scheduledSessions.length - 3} sesi lainnya terjadwal',
+                      style: const TextStyle(
+                        color: AppColors.textMuted,
+                        fontSize: 10,
+                        fontStyle: FontStyle.italic,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                key: ValueKey('reschedule-order-${order.id}'),
+                onPressed: order.remainingReschedules > 0
+                    ? () => _openRescheduleDialog(context, order)
+                    : null,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.primary,
+                  side: BorderSide(
+                    color: order.remainingReschedules > 0
+                        ? AppColors.primary.withValues(alpha: 0.55)
+                        : AppColors.borderSubtle,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                icon: const Icon(Icons.edit_calendar_rounded, size: 16),
+                label: Text(
+                  order.remainingReschedules > 0
+                      ? 'Ubah Jadwal (Sisa ${order.remainingReschedules}/${BookingOrder.maxReschedules}x)'
+                      : 'Batas Ubah Jadwal Tercapai (${BookingOrder.maxReschedules}/${BookingOrder.maxReschedules})',
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
 
           Row(
@@ -374,6 +476,197 @@ class _SiswaScheduleScreenState extends State<SiswaScheduleScreen> {
             ],
           ),
         ],
+      ),
+    );
+  }
+
+  void _openRescheduleDialog(BuildContext context, BookingOrder order) {
+    final sessions = order.scheduledSessions.isNotEmpty
+        ? order.scheduledSessions
+        : [
+            PlannedSession(
+              sessionNumber: 1,
+              date: order.date,
+              timeSlot: order.timeSlot,
+              area: appState.studentLocation,
+            ),
+          ];
+    const slots = [
+      '08:00 - 10:00 WIB',
+      '10:30 - 12:30 WIB',
+      '13:30 - 15:30 WIB',
+      '16:00 - 18:00 WIB',
+    ];
+    final areas = appState.serviceAreas
+        .where((a) => a.active)
+        .map((a) => a.name)
+        .toList();
+
+    int selectedSessionIdx = 0;
+    DateTime pickedDate = sessions.first.date;
+    String pickedSlot = slots.contains(sessions.first.timeSlot)
+        ? sessions.first.timeSlot
+        : slots.first;
+    String pickedArea = areas.contains(sessions.first.area)
+        ? sessions.first.area
+        : (areas.isNotEmpty ? areas.first : 'Purwokerto Utara');
+    String? errorMsg;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          backgroundColor: AppColors.surface,
+          title: const Text(
+            'Ubah Jadwal Latihan',
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Sisa hak ubah jadwal: ${order.remainingReschedules} dari ${BookingOrder.maxReschedules} kali (maks. 2 sesi/hari).',
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 11.5,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                DropdownButtonFormField<int>(
+                  initialValue: selectedSessionIdx,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'Pilih Sesi'),
+                  items: List.generate(
+                    sessions.length,
+                    (i) => DropdownMenuItem(
+                      value: i,
+                      child: Text(
+                        'Sesi #${sessions[i].sessionNumber} (${sessions[i].date.day}/${sessions[i].date.month})',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+                  onChanged: (v) {
+                    if (v == null) return;
+                    setDialogState(() {
+                      selectedSessionIdx = v;
+                      pickedDate = sessions[v].date;
+                      pickedSlot = slots.contains(sessions[v].timeSlot)
+                          ? sessions[v].timeSlot
+                          : slots.first;
+                      pickedArea = areas.contains(sessions[v].area)
+                          ? sessions[v].area
+                          : pickedArea;
+                      errorMsg = null;
+                    });
+                  },
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Tanggal: ${pickedDate.day}/${pickedDate.month}/${pickedDate.year}',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () async {
+                        final picked = await showDatePicker(
+                          context: ctx,
+                          initialDate: pickedDate,
+                          firstDate: DateTime.now(),
+                          lastDate: DateTime.now().add(const Duration(days: 120)),
+                        );
+                        if (picked != null) {
+                          setDialogState(() {
+                            pickedDate = picked;
+                            errorMsg = null;
+                          });
+                        }
+                      },
+                      child: const Text('Ganti Tgl'),
+                    ),
+                  ],
+                ),
+                DropdownButtonFormField<String>(
+                  initialValue: pickedSlot,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'Jam Latihan'),
+                  items: slots
+                      .map((s) => DropdownMenuItem(value: s, child: Text(s)))
+                      .toList(),
+                  onChanged: (v) {
+                    if (v != null) {
+                      setDialogState(() {
+                        pickedSlot = v;
+                        errorMsg = null;
+                      });
+                    }
+                  },
+                ),
+                const SizedBox(height: 10),
+                DropdownButtonFormField<String>(
+                  initialValue: pickedArea,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'Lokasi / Area'),
+                  items: areas
+                      .map((a) => DropdownMenuItem(value: a, child: Text(a)))
+                      .toList(),
+                  onChanged: (v) {
+                    if (v != null) setDialogState(() => pickedArea = v);
+                  },
+                ),
+                if (errorMsg != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    errorMsg!,
+                    style: const TextStyle(
+                      color: AppColors.danger,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Batal'),
+            ),
+            ElevatedButton(
+              key: const ValueKey('reschedule-submit-btn'),
+              onPressed: () {
+                final err = appState.rescheduleOrderSession(
+                  orderId: order.id,
+                  sessionIndex: selectedSessionIdx,
+                  newDate: pickedDate,
+                  newTimeSlot: pickedSlot,
+                  newArea: pickedArea,
+                );
+                if (err != null) {
+                  setDialogState(() => errorMsg = err);
+                  return;
+                }
+                Navigator.pop(ctx);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Jadwal latihan berhasil diperbarui!'),
+                    backgroundColor: AppColors.emerald,
+                  ),
+                );
+              },
+              child: const Text('Simpan Jadwal'),
+            ),
+          ],
+        ),
       ),
     );
   }

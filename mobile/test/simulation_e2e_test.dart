@@ -569,13 +569,17 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining('Street View Lokasi Bambang Sugiantoro'), findsOneWidget);
 
-      // 5. Mitra mengisi nilai Modul 1 = 80 + catatan -> sync ke Rapor Siswa
+      // 5. Mitra mengisi materi & nilai Pertemuan 1 = 80 + catatan -> sync ke Rapor Siswa
       await tester.pumpWidget(MitraApp(sharedState: mitraState));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Nilai'));
       await tester.pumpAndSettle();
       await tester.enterText(
-        find.byType(TextField),
+        find.byKey(const ValueKey('mitra-eval-material-field')),
+        'Pengenalan panel instrumen & kopling',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('mitra-eval-notes-field')),
         'Setir dan kontrol kopling stabil',
       );
       await tester.ensureVisible(find.text('Simpan & Kirim Nilai ke Rapor Siswa'));
@@ -583,19 +587,222 @@ void main() {
       await tester.pumpAndSettle();
       syncBoth(mitraState);
 
-      // 6. Siswa membuka tab Rapor -> Modul 1 menampilkan nilai 80 & catatan instruktur
+      // 6. Siswa membuka tab Rapor -> Pelatihan & Pertemuan 1 menampilkan materi, nilai 80 & catatan instruktur
       await tester.pumpWidget(UserApp(sharedState: siswaState));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Rapor'));
       await tester.pumpAndSettle();
+      expect(find.text('Pelatihan & Nilai dari Instruktur'), findsOneWidget);
+      expect(find.text('Kurikulum & Nilai dari Instruktur'), findsNothing);
+      expect(find.text('Pertemuan 1'), findsOneWidget);
+      expect(find.text('Pertemuan 2'), findsOneWidget);
+      expect(find.textContaining('Pengenalan dan Ergonomi'), findsNothing);
+      expect(find.text('Materi: Pengenalan panel instrumen & kopling'), findsOneWidget);
       expect(find.text('80'), findsOneWidget);
       expect(find.text('80.0'), findsOneWidget);
       expect(
         find.text('Catatan Instruktur: Setir dan kontrol kopling stabil'),
         findsOneWidget,
       );
-      // 4 modul tersisa masih 'Belum', tidak lagi 5 modul 'Belum'
+      // 4 pertemuan tersisa masih 'Belum', tidak lagi 5 pertemuan 'Belum'
       expect(find.text('Belum'), findsNWidgets(4));
+    },
+  );
+
+  testWidgets(
+    'Package Multi-Session Schedule Planner (2x/day different areas, verified LPK, max 3x reschedule)',
+    (tester) async {
+      tester.view.physicalSize = const Size(430, 932);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final siswaState = AppState(enableSync: false);
+      siswaState.login(
+        name: 'Dimas Aditya',
+        email: 'siswa@lpk-cij.id',
+        role: UserRole.siswa,
+        phone: '0812-3456-7890',
+      );
+
+      await tester.pumpWidget(UserApp(sharedState: siswaState));
+      await tester.pumpAndSettle();
+
+      // Buka detail Paket Regular (6x Latihan) -> Atur Jadwal Latihan
+      await tester.ensureVisible(find.byKey(const ValueKey('deck-cta-PKG-MAN-REG')));
+      await tester.tap(find.byKey(const ValueKey('deck-cta-PKG-MAN-REG')));
+      await tester.pumpAndSettle();
+      expect(find.text('Atur Jadwal Latihan'), findsOneWidget);
+      await tester.tap(find.text('Atur Jadwal Latihan'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Atur Rencana Jadwal Latihan'), findsOneWidget);
+      expect(find.byKey(const ValueKey('planner-rules-notice')), findsOneWidget);
+      expect(find.textContaining('maksimal 3 kali'), findsOneWidget);
+
+      // Buka Sesi #2 -> jadikan hari yang sama dgn Sesi #1 (2x sehari) & pilih area Sokaraja
+      await tester.ensureVisible(find.byKey(const ValueKey('planner-session-1')));
+      await tester.tap(find.byKey(const ValueKey('planner-session-1')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const ValueKey('planner-same-day-1')));
+      await tester.tap(find.byKey(const ValueKey('planner-same-day-1')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const ValueKey('planner-area-1-Sokaraja')));
+      await tester.tap(find.byKey(const ValueKey('planner-area-1-Sokaraja')));
+      await tester.pumpAndSettle();
+      expect(find.text('2x/hari'), findsWidgets);
+
+      // Coba paksa Sesi #3 ke hari yang sama -> harus ditolak validasi max 2x/hari
+      await tester.ensureVisible(find.byKey(const ValueKey('planner-session-2')));
+      await tester.tap(find.byKey(const ValueKey('planner-session-2')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const ValueKey('planner-same-day-2')));
+      await tester.tap(find.byKey(const ValueKey('planner-same-day-2')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Maksimal 2x latihan di hari yang sama'), findsOneWidget);
+
+      // Lanjut pilih Instruktur / LPK terdekat -> Bayar -> Jadwal
+      await tester.tap(find.byKey(const ValueKey('planner-find-instructor-cta')));
+      await tester.pumpAndSettle();
+      expect(find.text('LPK Citra Indotech Jaya (HQ)'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('planner-to-payment-cta')));
+      await tester.pumpAndSettle();
+      expect(find.text('Ringkasan Booking & Pembayaran'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('planner-pay-confirm-cta')));
+      await tester.pumpAndSettle();
+      expect(find.text('Booking & Pembayaran Berhasil!'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('planner-open-schedule-btn')));
+      await tester.pumpAndSettle();
+      expect(siswaState.orders.length, 1);
+      final order = siswaState.orders.first;
+      expect(order.scheduledSessions.length, 6);
+      expect(order.scheduledSessions[1].area, 'Sokaraja');
+      expect(find.text('Ubah Jadwal (Sisa 3/3x)'), findsOneWidget);
+
+      // Verifikasi batas maksimal 3x ubah jadwal (reschedule)
+      final baseDate = order.scheduledSessions.first.date;
+      expect(
+        siswaState.rescheduleOrderSession(
+          orderId: order.id,
+          sessionIndex: 0,
+          newDate: baseDate.add(const Duration(days: 20)),
+          newTimeSlot: '13:30 - 15:30 WIB',
+          newArea: 'Purwokerto Timur',
+        ),
+        isNull,
+      );
+      expect(
+        siswaState.rescheduleOrderSession(
+          orderId: order.id,
+          sessionIndex: 0,
+          newDate: baseDate.add(const Duration(days: 21)),
+          newTimeSlot: '13:30 - 15:30 WIB',
+          newArea: 'Sokaraja',
+        ),
+        isNull,
+      );
+      expect(
+        siswaState.rescheduleOrderSession(
+          orderId: order.id,
+          sessionIndex: 0,
+          newDate: baseDate.add(const Duration(days: 22)),
+          newTimeSlot: '16:00 - 18:00 WIB',
+          newArea: 'Purwokerto Utara',
+        ),
+        isNull,
+      );
+      final fourthErr = siswaState.rescheduleOrderSession(
+        orderId: order.id,
+        sessionIndex: 0,
+        newDate: baseDate.add(const Duration(days: 23)),
+        newTimeSlot: '08:00 - 10:00 WIB',
+        newArea: 'Purwokerto Utara',
+      );
+      expect(fourthErr, contains('Batas maksimal perubahan jadwal (3x)'));
+    },
+  );
+
+  testWidgets(
+    'SIM Theory Exam Flow: Select SIM C1 (>250cc) -> Register NIK -> Pay -> Pass 5 Questions -> Issue E-Certificate on Rapor',
+    (tester) async {
+      tester.view.physicalSize = const Size(430, 932);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final siswaState = AppState(enableSync: false);
+      siswaState.login(
+        name: 'Dimas Aditya',
+        email: 'siswa@lpk-cij.id',
+        role: UserRole.siswa,
+        phone: '0812-3456-7890',
+      );
+
+      await tester.pumpWidget(UserApp(sharedState: siswaState));
+      await tester.pumpAndSettle();
+
+      // Buka Paket Pelatihan SIM -> ketuk kartu SIM C1 -> muncul Pop-up Detail -> Daftar & Uji Teori
+      await tester.ensureVisible(find.byKey(const ValueKey('sim-package-cta-button')));
+      await tester.tap(find.byKey(const ValueKey('sim-package-cta-button')));
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.byKey(const ValueKey('sim-card-PKG-SIM-C1')));
+      await tester.tap(find.byKey(const ValueKey('sim-card-PKG-SIM-C1')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('sim-detail-PKG-SIM-C1')), findsOneWidget);
+      expect(find.text('Motor Besar (Moge) > 250 cc'), findsWidgets);
+
+      await tester.ensureVisible(find.byKey(const ValueKey('sim-select-cta-PKG-SIM-C1')));
+      await tester.tap(find.byKey(const ValueKey('sim-select-cta-PKG-SIM-C1')));
+      await tester.pumpAndSettle();
+
+      // Step 1: Registrasi Nama, NIK 16 digit, Alamat
+      await tester.enterText(
+        find.byKey(const ValueKey('sim-reg-nik')),
+        '3302190102000001',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('sim-reg-address')),
+        'Jl. Prof. Dr. HR Bunyamin No. 12, Purwokerto Utara',
+      );
+      await tester.ensureVisible(find.byKey(const ValueKey('sim-to-payment-btn')));
+      await tester.tap(find.byKey(const ValueKey('sim-to-payment-btn')));
+      await tester.pumpAndSettle();
+
+      // Step 2: Pembayaran -> Mulai kerjakan soal
+      await tester.ensureVisible(find.byKey(const ValueKey('sim-pay-start-exam-btn')));
+      await tester.tap(find.byKey(const ValueKey('sim-pay-start-exam-btn')));
+      await tester.pumpAndSettle();
+
+      // Step 3: Jawab benar semua 5 soal teori SIM C1 (indeks kunci: 0, 1, 1, 2, 0)
+      const correctAnswers = [0, 1, 1, 2, 0];
+      for (var q = 0; q < correctAnswers.length; q++) {
+        final optKey = ValueKey('sim-q$q-opt-${correctAnswers[q]}');
+        await tester.ensureVisible(find.byKey(optKey));
+        await tester.tap(find.byKey(optKey));
+        await tester.pumpAndSettle();
+
+        final nextKey = q == correctAnswers.length - 1
+            ? const ValueKey('sim-submit-exam-btn')
+            : const ValueKey('sim-next-question-btn');
+        await tester.ensureVisible(find.byKey(nextKey));
+        await tester.tap(find.byKey(nextKey));
+        await tester.pumpAndSettle();
+      }
+
+      // Step 4: Terbit E-Sertifikat LPK untuk dibawa ke Satpas
+      expect(find.byKey(const ValueKey('sim-issued-ecert-card')), findsOneWidget);
+      expect(find.text('LULUS TEORI SIM C1 • SKOR 100/100'), findsOneWidget);
+      expect(find.text('3302190102000001'), findsOneWidget);
+      expect(siswaState.simCertificates.length, 1);
+
+      // Simpan & Lihat di Rapor -> muncul permanen di menu Rapor
+      await tester.ensureVisible(find.byKey(const ValueKey('sim-cert-open-report-btn')));
+      await tester.tap(find.byKey(const ValueKey('sim-cert-open-report-btn')));
+      await tester.pumpAndSettle();
+      expect(find.text('E-Sertifikat Pelatihan Teori SIM'), findsOneWidget);
+      expect(find.text('E-Sertifikat SIM C1'), findsOneWidget);
     },
   );
 }

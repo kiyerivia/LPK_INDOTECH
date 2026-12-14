@@ -16,6 +16,7 @@ class MitraEvalScreen extends StatefulWidget {
 class _MitraEvalScreenState extends State<MitraEvalScreen> {
   String _selectedModuleId = 'MOD-1';
   double _score = 80;
+  final _materialCtrl = TextEditingController();
   final _notesCtrl = TextEditingController();
 
   final Map<String, bool> _skills = {
@@ -43,11 +44,13 @@ class _MitraEvalScreenState extends State<MitraEvalScreen> {
     if (mod.score != null) {
       _score = mod.score!.toDouble().clamp(60, 100);
     }
+    _materialCtrl.text = mod.subtitle;
     _notesCtrl.text = mod.instructorNotes ?? '';
   }
 
   @override
   void dispose() {
+    _materialCtrl.dispose();
     _notesCtrl.dispose();
     super.dispose();
   }
@@ -57,6 +60,7 @@ class _MitraEvalScreenState extends State<MitraEvalScreen> {
       moduleId: _selectedModuleId,
       score: _score.round(),
       notes: _notesCtrl.text.trim(),
+      material: _materialCtrl.text.trim(),
     );
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -99,7 +103,7 @@ class _MitraEvalScreenState extends State<MitraEvalScreen> {
                 ),
                 const SizedBox(height: 14),
 
-                const Text('Pilih Modul yang Dinilai:', style: TextStyle(color: AppColors.textPrimary, fontSize: 12, fontWeight: FontWeight.w700)),
+                const Text('Pilih Pertemuan yang Dinilai:', style: TextStyle(color: AppColors.textPrimary, fontSize: 12, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 8),
                 DropdownButtonFormField<String>(
                   initialValue: _selectedModuleId,
@@ -125,6 +129,17 @@ class _MitraEvalScreenState extends State<MitraEvalScreen> {
                       });
                     }
                   },
+                ),
+                const SizedBox(height: 12),
+                const Text('Materi Pertemuan (Diisi Instruktur):', style: TextStyle(color: AppColors.textPrimary, fontSize: 12, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 6),
+                TextField(
+                  key: const ValueKey('mitra-eval-material-field'),
+                  controller: _materialCtrl,
+                  maxLines: 2,
+                  decoration: const InputDecoration(
+                    hintText: 'Tulis materi yang diajarkan pada pertemuan ini...',
+                  ),
                 ),
                 if (selectedMod?.score != null) ...[
                   const SizedBox(height: 8),
@@ -210,6 +225,7 @@ class _MitraEvalScreenState extends State<MitraEvalScreen> {
                 const Text('Catatan Evaluasi untuk Siswa:', style: TextStyle(color: AppColors.textPrimary, fontSize: 12, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 8),
                 TextField(
+                  key: const ValueKey('mitra-eval-notes-field'),
                   controller: _notesCtrl,
                   maxLines: 3,
                   decoration: const InputDecoration(hintText: 'Tulis catatan perbaikan & progres siswa...'),

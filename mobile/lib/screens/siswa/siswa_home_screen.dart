@@ -4,6 +4,8 @@ import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/package_card_deck.dart';
 import '../../widgets/package_detail_dialog.dart';
+import '../../widgets/package_schedule_planner_sheet.dart';
+import '../../widgets/sim_theory_flow_sheet.dart';
 import '../../widgets/sim_training_sheet.dart';
 
 class SiswaHomeScreen extends StatefulWidget {
@@ -475,7 +477,7 @@ class _SiswaHomeScreenState extends State<SiswaHomeScreen> {
                             ),
                             SizedBox(height: 2),
                             Text(
-                              'Semua golongan: SIM C, A, A Umum, B1 & B2',
+                              'Uji teori soal & E-Sertifikat: SIM C, C1, A, B1, B2',
                               softWrap: true,
                               style: TextStyle(
                                 color: Color(0xFFC2B9B0),
@@ -545,24 +547,43 @@ class _SiswaHomeScreenState extends State<SiswaHomeScreen> {
     );
   }
 
-  void _handlePackageSelected(
+  Future<void> _handlePackageSelected(
     BuildContext context,
     List<Instructor> activeDrivers,
     DrivingPackage pkg,
-  ) {
-    if (activeDrivers.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Paket ${pkg.name} dipilih. Silakan pilih instruktur yang tersedia.',
-          ),
-          backgroundColor: AppColors.primary,
-        ),
-      );
-      widget.onOpenSearch();
-      return;
+  ) async {
+    final booked = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => PackageSchedulePlannerSheet(
+        appState: widget.appState,
+        package: pkg,
+      ),
+    );
+    if (booked == true && mounted) {
+      widget.onOpenSchedule();
     }
-    widget.onBook(activeDrivers.first, pkg);
+  }
+
+  Future<void> _openSimTheoryFlow(
+    BuildContext context,
+    DrivingPackage simPkg,
+  ) async {
+    final openReport = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => SimTheoryFlowSheet(
+        appState: widget.appState,
+        simPackage: simPkg,
+      ),
+    );
+    if (openReport == true && mounted) {
+      widget.onOpenReport();
+    }
   }
 
   void _openSimSheet(BuildContext context, List<Instructor> activeDrivers) {
@@ -573,8 +594,7 @@ class _SiswaHomeScreenState extends State<SiswaHomeScreen> {
       backgroundColor: Colors.transparent,
       builder: (_) => SimTrainingSheet(
         appState: widget.appState,
-        onSelectSimPackage: (pkg) =>
-            _handlePackageSelected(context, activeDrivers, pkg),
+        onSelectSimPackage: (pkg) => _openSimTheoryFlow(context, pkg),
         onOpenReport: widget.onOpenReport,
       ),
     );

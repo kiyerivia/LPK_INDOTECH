@@ -195,20 +195,34 @@ void main() {
       expect(find.text('10x Manual + 10x Matic'), findsWidgets);
       expect(homeScroll.controller!.offset, closeTo(initialScrollOffset, 0.5));
 
-      // Open dedicated SIM Training Sheet (all SIM tiers C, A, A Umum, B1, B2)
+      // Open dedicated SIM Training Sheet (8 separate SIM cards -> popup detail on tap)
       await tester.ensureVisible(
         find.byKey(const ValueKey('sim-package-cta-button')),
       );
       await tester.tap(find.byKey(const ValueKey('sim-package-cta-button')));
       await tester.pumpAndSettle();
-      expect(find.text('Pilih Paket SIM A Pribadi'), findsOneWidget);
+      expect(find.byKey(const ValueKey('sim-card-PKG-SIM-C')), findsOneWidget);
+      expect(find.byKey(const ValueKey('sim-card-PKG-SIM-C1')), findsOneWidget);
+      expect(find.byKey(const ValueKey('sim-card-PKG-SIM-A')), findsOneWidget);
+      expect(find.byKey(const ValueKey('sim-card-PKG-SIM-AU')), findsOneWidget);
+      expect(find.byKey(const ValueKey('sim-card-PKG-SIM-B1')), findsOneWidget);
+      expect(find.byKey(const ValueKey('sim-card-PKG-SIM-B1U')), findsOneWidget);
+      expect(find.byKey(const ValueKey('sim-card-PKG-SIM-B2')), findsOneWidget);
+      expect(find.byKey(const ValueKey('sim-card-PKG-SIM-B2U')), findsOneWidget);
+      expect(find.textContaining('Daftar & Uji Teori'), findsNothing);
+      expect(find.textContaining('zig-zag'), findsNothing);
+
+      // Tap SIM B1 Umum -> opens popup detail dialog
       await tester.ensureVisible(
-        find.byKey(const ValueKey('sim-pill-PKG-SIM-B1')),
+        find.byKey(const ValueKey('sim-card-PKG-SIM-B1U')),
       );
-      await tester.tap(find.byKey(const ValueKey('sim-pill-PKG-SIM-B1')));
+      await tester.tap(find.byKey(const ValueKey('sim-card-PKG-SIM-B1U')));
       await tester.pumpAndSettle();
-      expect(find.text('Pilih Paket SIM B1 / B1 Umum'), findsOneWidget);
-      expect(find.text('Rp 750.000'), findsWidgets);
+      expect(find.byKey(const ValueKey('sim-detail-PKG-SIM-B1U')), findsOneWidget);
+      expect(find.text('Daftar & Uji Teori SIM B1 Umum'), findsOneWidget);
+      expect(find.text('Rp 400.000'), findsWidgets);
+      await tester.tap(find.byKey(const ValueKey('sim-detail-close')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('sim-sheet-close')));
       await tester.pumpAndSettle();
 

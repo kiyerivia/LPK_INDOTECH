@@ -297,7 +297,11 @@ class _BookingSheetState extends State<BookingSheet> {
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(
-            children: PackageCategory.values.map((cat) {
+            children: const [
+              PackageCategory.manual,
+              PackageCategory.matic,
+              PackageCategory.combo,
+            ].map((cat) {
               final active = _selectedCategory == cat;
               return Padding(
                 padding: const EdgeInsets.only(right: 6),

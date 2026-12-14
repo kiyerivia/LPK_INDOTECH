@@ -3,8 +3,9 @@ import '../models/app_models.dart';
 import '../theme/app_theme.dart';
 import 'common.dart';
 
-/// Modal sheet khusus untuk memilih paket persiapan & pendampingan SIM semua golongan (C, A, A Umum, B1, B2).
-class SimTrainingSheet extends StatefulWidget {
+/// Sheet daftar golongan SIM (SIM C, C1, A, A Umum, B1, B1 Umum, B2, B2 Umum).
+/// Detail tiap paket hanya muncul dalam pop-up dialog saat pengguna mengetuk paketnya.
+class SimTrainingSheet extends StatelessWidget {
   final AppState appState;
   final ValueChanged<DrivingPackage> onSelectSimPackage;
   final VoidCallback onOpenReport;
@@ -16,52 +17,69 @@ class SimTrainingSheet extends StatefulWidget {
     required this.onOpenReport,
   });
 
-  @override
-  State<SimTrainingSheet> createState() => _SimTrainingSheetState();
-}
-
-class _SimTrainingSheetState extends State<SimTrainingSheet> {
-  late int _selectedIdx;
-
-  List<DrivingPackage> get _simPackages => widget.appState.simPackages;
-
-  @override
-  void initState() {
-    super.initState();
-    final pop = _simPackages.indexWhere((p) => p.isPopular);
-    _selectedIdx = pop >= 0 ? pop : 0;
-  }
-
-  IconData _iconForPackage(String id) {
+  static IconData _iconForPackage(String id) {
     if (id.contains('SIM-C')) return Icons.two_wheeler_rounded;
     if (id.contains('SIM-B')) return Icons.local_shipping_rounded;
     return Icons.directions_car_rounded;
   }
 
-  String _requirementNote(String id) {
+  static String _requirementNote(String id) {
     switch (id) {
       case 'PKG-SIM-C':
-        return 'Syarat umum: Usia minimal 17 tahun, e-KTP asli & surat keterangan sehat.';
+        return 'Khusus motor ≤ 250 cc • Syarat umum: Usia min. 17 tahun, e-KTP asli & lulus uji teori soal.';
+      case 'PKG-SIM-C1':
+        return 'Khusus moge > 250 cc • Syarat umum: Memiliki SIM C min. 12 bulan, e-KTP asli & lulus uji teori soal.';
       case 'PKG-SIM-A':
-        return 'Syarat umum: Usia minimal 17 tahun, e-KTP asli & lulus tes teori/praktik.';
+        return 'Mobil penumpang pribadi • Syarat umum: Usia min. 17 tahun, e-KTP asli & lulus uji teori soal.';
       case 'PKG-SIM-AU':
-        return 'Syarat umum: Memiliki SIM A min. 12 bulan, usia 20+ th & lulus psikotes.';
+        return 'Angkutan penumpang umum • Syarat umum: Memiliki SIM A min. 12 bulan, usia 20+ th & lulus uji teori soal.';
       case 'PKG-SIM-B1':
-        return 'Syarat umum: Memiliki SIM A min. 12 bulan, usia 20+ th & surat kompetensi LPK.';
+        return 'Kendaraan niaga/minibus > 3.500 kg • Syarat: Memiliki SIM A min. 12 bulan, usia 20+ th & E-Sertifikat LPK.';
+      case 'PKG-SIM-B1U':
+        return 'Bus & angkutan barang umum > 3.500 kg • Syarat: Memiliki SIM B1/A Umum min. 12 bulan & E-Sertifikat LPK.';
       case 'PKG-SIM-B2':
-        return 'Syarat umum: Memiliki SIM B1/B1 Umum min. 12 bulan & usia minimal 21 tahun.';
+        return 'Alat berat & truk gandeng pribadi • Syarat: Memiliki SIM B1 min. 12 bulan, usia 21+ th & E-Sertifikat LPK.';
+      case 'PKG-SIM-B2U':
+        return 'Truk berat & kontainer umum • Syarat: Memiliki SIM B2/B1 Umum min. 12 bulan, usia 21+ th & E-Sertifikat LPK.';
       default:
-        return 'Dibimbing instruktur LPK Indotech hingga siap ujian teori & praktik Satpas.';
+        return 'Fokus latihan & pengerjaan soal teori SIM online hingga terbit E-Sertifikat LPK untuk dibawa ke Satpas.';
     }
+  }
+
+  void _showSimDetailPopup(BuildContext context, DrivingPackage selected) {
+    showGeneralDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: 'Detail Paket SIM',
+      barrierColor: Colors.black.withValues(alpha: 0.5),
+      transitionDuration: const Duration(milliseconds: 240),
+      pageBuilder: (dialogCtx, _, _) => _SimDetailPopupDialog(
+        package: selected,
+        icon: _iconForPackage(selected.id),
+        requirementNote: _requirementNote(selected.id),
+        onStartExam: () {
+          Navigator.of(dialogCtx).pop();
+          Navigator.of(context).pop();
+          onSelectSimPackage(selected);
+        },
+      ),
+      transitionBuilder: (_, anim, _, child) {
+        final curved = CurvedAnimation(parent: anim, curve: Curves.easeOutBack);
+        return FadeTransition(
+          opacity: anim,
+          child: ScaleTransition(
+            scale: Tween<double>(begin: 0.90, end: 1.0).animate(curved),
+            child: child,
+          ),
+        );
+      },
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final items = _simPackages;
+    final items = appState.simPackages;
     if (items.isEmpty) return const SizedBox.shrink();
-    final safeIdx = _selectedIdx.clamp(0, items.length - 1);
-    final selected = items[safeIdx];
-    final perSession = (selected.price / selected.sessions).round();
 
     return Container(
       constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.88),
@@ -99,7 +117,11 @@ class _SimTrainingSheetState extends State<SimTrainingSheet> {
                           color: const Color(0xFF282320),
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: const Icon(Icons.badge_rounded, color: Color(0xFFF3C64F), size: 22),
+                        child: const Icon(
+                          Icons.badge_rounded,
+                          color: Color(0xFFF3C64F),
+                          size: 22,
+                        ),
                       ),
                       const SizedBox(width: 12),
                       const Expanded(
@@ -116,10 +138,10 @@ class _SimTrainingSheetState extends State<SimTrainingSheet> {
                             ),
                             SizedBox(height: 2),
                             Text(
-                              'Semua golongan: SIM C, A, A Umum, B1 & B2',
+                              'Ketuk golongan SIM untuk melihat detail & daftar uji teori',
                               style: TextStyle(
                                 color: AppColors.textSecondary,
-                                fontSize: 11.5,
+                                fontSize: 11,
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
@@ -129,7 +151,11 @@ class _SimTrainingSheetState extends State<SimTrainingSheet> {
                       IconButton(
                         key: const ValueKey('sim-sheet-close'),
                         onPressed: () => Navigator.pop(context),
-                        icon: const Icon(Icons.close_rounded, color: AppColors.textMuted, size: 22),
+                        icon: const Icon(
+                          Icons.close_rounded,
+                          color: AppColors.textMuted,
+                          size: 22,
+                        ),
                       ),
                     ],
                   ),
@@ -142,337 +168,455 @@ class _SimTrainingSheetState extends State<SimTrainingSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-
-              // Pill selector per golongan SIM (Wrap agar seluruh golongan langsung terlihat)
-              Wrap(
-                spacing: 7,
-                runSpacing: 7,
-                children: List.generate(items.length, (i) {
-                  final pkg = items[i];
-                  final active = i == safeIdx;
-                  return GestureDetector(
-                    key: ValueKey('sim-pill-${pkg.id}'),
-                    onTap: () => setState(() => _selectedIdx = i),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      curve: Curves.easeOutCubic,
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: active ? const Color(0xFF282320) : Colors.white,
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(
-                          color: active ? const Color(0xFF282320) : AppColors.borderSubtle,
-                        ),
-                        boxShadow: active
-                            ? [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.14),
-                                  blurRadius: 8,
-                                  offset: const Offset(0, 3),
+                    ...items.map((pkg) {
+                      return GestureDetector(
+                        key: ValueKey('sim-card-${pkg.id}'),
+                        onTap: () => _showSimDetailPopup(context, pkg),
+                        child: Container(
+                          margin: const EdgeInsets.only(bottom: 8),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: pkg.isPopular
+                                  ? const Color(0xFFE09A1F)
+                                  : AppColors.borderSubtle,
+                              width: pkg.isPopular ? 1.3 : 1,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.03),
+                                blurRadius: 8,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 38,
+                                height: 38,
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFFAF1DF),
+                                  borderRadius: BorderRadius.circular(10),
                                 ),
-                              ]
-                            : null,
-                      ),
-                      child: Text(
-                        pkg.name,
-                        style: TextStyle(
-                          color: active ? const Color(0xFFF3C64F) : AppColors.textPrimary,
-                          fontSize: 11.5,
-                          fontWeight: active ? FontWeight.w800 : FontWeight.w600,
+                                child: Icon(
+                                  _iconForPackage(pkg.id),
+                                  size: 20,
+                                  color: const Color(0xFF282320),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Flexible(
+                                          child: Text(
+                                            pkg.name,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              color: AppColors.textPrimary,
+                                              fontWeight: FontWeight.w800,
+                                              fontSize: 13.5,
+                                            ),
+                                          ),
+                                        ),
+                                        if (pkg.isPopular) ...[
+                                          const SizedBox(width: 6),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 6,
+                                              vertical: 2,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: AppColors.amber
+                                                  .withValues(alpha: 0.16),
+                                              borderRadius: BorderRadius.circular(6),
+                                            ),
+                                            child: const Text(
+                                              'Populer',
+                                              style: TextStyle(
+                                                color: Color(0xFF946200),
+                                                fontSize: 9.5,
+                                                fontWeight: FontWeight.w800,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      pkg.transmissionTag,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: AppColors.textSecondary,
+                                        fontSize: 11,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Text(
+                                    formatRupiah(pkg.price),
+                                    style: const TextStyle(
+                                      color: AppColors.primary,
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  const Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        'Lihat Detail',
+                                        style: TextStyle(
+                                          color: AppColors.textMuted,
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      SizedBox(width: 2),
+                                      Icon(
+                                        Icons.chevron_right_rounded,
+                                        size: 14,
+                                        color: AppColors.textMuted,
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
                         ),
+                      );
+                    }),
+                    const SizedBox(height: 6),
+                    GlassCard(
+                      padding: const EdgeInsets.all(12),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.workspace_premium_rounded,
+                            color: AppColors.amber,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 10),
+                          const Expanded(
+                            child: Text(
+                              'Sudah selesai ujian teori SIM? Buka E-Sertifikat LPK resmi Anda di menu Rapor.',
+                              style: TextStyle(
+                                color: AppColors.textSecondary,
+                                fontSize: 11,
+                              ),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () {
+                              Navigator.pop(context);
+                              onOpenReport();
+                            },
+                            child: const Text(
+                              'Buka Rapor',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  );
-                }),
+                  ],
+                ),
               ),
-              const SizedBox(height: 14),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
-              // Floating spotlight detail card
-              AnimatedSwitcher(
-                duration: const Duration(milliseconds: 240),
-                switchInCurve: Curves.easeOutCubic,
-                child: Container(
-                  key: ValueKey('sim-detail-${selected.id}'),
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF282320),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: const Color(0xFF423B36), width: 1.2),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.16),
-                        blurRadius: 18,
-                        offset: const Offset(0, 8),
+class _SimDetailPopupDialog extends StatelessWidget {
+  final DrivingPackage package;
+  final IconData icon;
+  final String requirementNote;
+  final VoidCallback onStartExam;
+
+  const _SimDetailPopupDialog({
+    required this.package,
+    required this.icon,
+    required this.requirementNote,
+    required this.onStartExam,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: 396,
+          maxHeight: MediaQuery.of(context).size.height * 0.85,
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: Container(
+            key: ValueKey('sim-detail-${package.id}'),
+            margin: const EdgeInsets.symmetric(horizontal: 18),
+            decoration: BoxDecoration(
+              color: const Color(0xFF282320),
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: const Color(0xFF423B36), width: 1.4),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.28),
+                  blurRadius: 28,
+                  offset: const Offset(0, 14),
+                ),
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Header
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 16, 10, 8),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF3A332F),
+                          borderRadius: BorderRadius.circular(11),
+                        ),
+                        child: Icon(
+                          icon,
+                          color: const Color(0xFFF3C64F),
+                          size: 21,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              package.name,
+                              style: const TextStyle(
+                                color: Color(0xFFFAF6F0),
+                                fontSize: 18,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                            Text(
+                              package.transmissionTag,
+                              style: const TextStyle(
+                                color: Color(0xFFC2B9B0),
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        key: const ValueKey('sim-detail-close'),
+                        onPressed: () => Navigator.of(context).pop(),
+                        icon: const Icon(
+                          Icons.close_rounded,
+                          color: Color(0xFFC2B9B0),
+                          size: 22,
+                        ),
                       ),
                     ],
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Container(
-                            width: 36,
-                            height: 36,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF3A332F),
-                              borderRadius: BorderRadius.circular(10),
+                ),
+
+                // Scrollable Body
+                Flexible(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(18, 4, 18, 14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 8,
+                          runSpacing: 4,
+                          children: [
+                            Text(
+                              formatRupiah(package.price),
+                              style: const TextStyle(
+                                color: Color(0xFFFAF6F0),
+                                fontSize: 22,
+                                fontWeight: FontWeight.w900,
+                              ),
                             ),
-                            child: Icon(
-                              _iconForPackage(selected.id),
-                              color: const Color(0xFFF3C64F),
-                              size: 19,
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 9,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF3A332F),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                package.durationLabel,
+                                style: const TextStyle(
+                                  color: Color(0xFFF3C64F),
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
                             ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Divider(
+                          height: 1,
+                          color: Colors.white.withValues(alpha: 0.14),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          package.description,
+                          softWrap: true,
+                          style: const TextStyle(
+                            color: Color(0xFFE6DFD5),
+                            fontSize: 12.5,
+                            height: 1.45,
                           ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
+                        ),
+                        const SizedBox(height: 12),
+                        ...package.features.map(
+                          (f) => Padding(
+                            padding: const EdgeInsets.only(bottom: 6),
+                            child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  selected.name,
-                                  style: const TextStyle(
-                                    color: Color(0xFFFAF6F0),
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w800,
+                                const Padding(
+                                  padding: EdgeInsets.only(top: 2),
+                                  child: Icon(
+                                    Icons.check_rounded,
+                                    size: 15,
+                                    color: Color(0xFFF3C64F),
                                   ),
                                 ),
-                                Text(
-                                  selected.transmissionTag,
-                                  style: const TextStyle(
-                                    color: Color(0xFFC2B9B0),
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    f,
+                                    softWrap: true,
+                                    style: const TextStyle(
+                                      color: Color(0xFFFAF6F0),
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      height: 1.35,
+                                    ),
                                   ),
                                 ),
                               ],
                             ),
                           ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF3A332F),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              selected.isPopular ? 'Paling Diminati' : selected.durationLabel,
-                              style: const TextStyle(
-                                color: Color(0xFFF3C64F),
-                                fontSize: 10,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
+                        ),
+                        const SizedBox(height: 8),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(11),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.06),
+                            borderRadius: BorderRadius.circular(10),
                           ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      Wrap(
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: 8,
-                        runSpacing: 2,
-                        children: [
-                          Text(
-                            formatRupiah(selected.price),
-                            style: const TextStyle(
-                              color: Color(0xFFFAF6F0),
-                              fontSize: 22,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                          Text(
-                            '${selected.durationLabel} (${formatRupiah(perSession)}/sesi)',
+                          child: Text(
+                            requirementNote,
                             softWrap: true,
                             style: const TextStyle(
                               color: Color(0xFFC2B9B0),
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
+                              fontSize: 11,
+                              height: 1.4,
                             ),
                           ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      Divider(height: 1, color: Colors.white.withValues(alpha: 0.14)),
-                      const SizedBox(height: 10),
-                      Text(
-                        selected.description,
-                        style: const TextStyle(
-                          color: Color(0xFFE6DFD5),
-                          fontSize: 12,
-                          height: 1.45,
                         ),
-                      ),
-                      const SizedBox(height: 10),
-                      ...selected.features.map(
-                        (f) => Padding(
-                          padding: const EdgeInsets.only(bottom: 5),
-                          child: Row(
-                            children: [
-                              const Icon(Icons.check_rounded, size: 14, color: Color(0xFFF3C64F)),
-                              const SizedBox(width: 7),
-                              Expanded(
-                                child: Text(
-                                  f,
-                                  style: const TextStyle(
-                                    color: Color(0xFFFAF6F0),
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                            ],
+                      ],
+                    ),
+                  ),
+                ),
+
+                // Footer CTA
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 6, 18, 16),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        flex: 2,
+                        child: OutlinedButton(
+                          onPressed: () => Navigator.of(context).pop(),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: const Color(0xFFE6DFD5),
+                            side: const BorderSide(color: Color(0xFF423B36)),
+                            padding: const EdgeInsets.symmetric(vertical: 13),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(13),
+                            ),
+                          ),
+                          child: const Text(
+                            'Tutup',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
                       ),
-                      const SizedBox(height: 8),
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.06),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Text(
-                          _requirementNote(selected.id),
-                          style: const TextStyle(
-                            color: Color(0xFFC2B9B0),
-                            fontSize: 10.5,
-                            height: 1.35,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      SizedBox(
-                        width: double.infinity,
+                      const SizedBox(width: 10),
+                      Expanded(
+                        flex: 4,
                         child: ElevatedButton.icon(
-                          key: ValueKey('sim-select-cta-${selected.id}'),
-                          onPressed: () {
-                            Navigator.pop(context);
-                            widget.onSelectSimPackage(selected);
-                          },
+                          key: ValueKey('sim-select-cta-${package.id}'),
+                          onPressed: onStartExam,
                           style: ElevatedButton.styleFrom(
                             backgroundColor: const Color(0xFFF3C64F),
                             foregroundColor: const Color(0xFF1F1D1A),
                             elevation: 0,
                             padding: const EdgeInsets.symmetric(vertical: 13),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
+                              borderRadius: BorderRadius.circular(13),
                             ),
                           ),
-                          icon: const Icon(Icons.arrow_forward_rounded, size: 17),
+                          icon: const Icon(Icons.quiz_rounded, size: 17),
                           label: Text(
-                            'Pilih Paket ${selected.name}',
-                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
+                            'Daftar & Uji Teori ${package.name}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
                         ),
                       ),
                     ],
                   ),
                 ),
-              ),
-              const SizedBox(height: 14),
-
-              // Daftar ringkas semua golongan agar mudah dibandingkan
-              const Text(
-                'Bandingkan Semua Golongan SIM',
-                style: TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 8),
-              ...List.generate(items.length, (i) {
-                final pkg = items[i];
-                final isSel = i == safeIdx;
-                return GestureDetector(
-                  onTap: () => setState(() => _selectedIdx = i),
-                  child: Container(
-                    margin: const EdgeInsets.only(bottom: 7),
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: isSel ? const Color(0xFFFAF1DF) : Colors.white,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: isSel ? const Color(0xFFE09A1F) : AppColors.borderSubtle,
-                        width: isSel ? 1.4 : 1,
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          _iconForPackage(pkg.id),
-                          size: 18,
-                          color: isSel ? AppColors.primary : AppColors.textMuted,
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                pkg.name,
-                                style: const TextStyle(
-                                  color: AppColors.textPrimary,
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 12.5,
-                                ),
-                              ),
-                              Text(
-                                '${pkg.transmissionTag} • ${pkg.durationLabel}',
-                                style: const TextStyle(
-                                  color: AppColors.textSecondary,
-                                  fontSize: 10.5,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Text(
-                          formatRupiah(pkg.price),
-                          style: const TextStyle(
-                            color: AppColors.primary,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 12.5,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              }),
-
-              const SizedBox(height: 8),
-              GlassCard(
-                padding: const EdgeInsets.all(12),
-                child: Row(
-                  children: [
-                    const Icon(Icons.workspace_premium_rounded, color: AppColors.amber, size: 20),
-                    const SizedBox(width: 10),
-                    const Expanded(
-                      child: Text(
-                        'Sudah ikut latihan? Cek kelayakan ujian & E-Sertifikat LPK Anda di menu Rapor.',
-                        style: TextStyle(color: AppColors.textSecondary, fontSize: 11),
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: () {
-                        Navigator.pop(context);
-                        widget.onOpenReport();
-                      },
-                      child: const Text(
-                        'Buka Rapor',
-                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-                  ],
-                ),
-              ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

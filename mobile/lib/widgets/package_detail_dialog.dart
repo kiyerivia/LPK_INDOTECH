@@ -276,7 +276,7 @@ class _PackageDetailDialog extends StatelessWidget {
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                'Sudah termasuk penjemputan ke lokasi siswa dan kendaraan rem ganda standar LPK Indotech.',
+                                'Sudah termasuk penjemputan ke lokasi siswa, kendaraan rem ganda standar LPK Indotech, fleksibel hingga 2x/hari & maks. 3x ubah jadwal.',
                                 softWrap: true,
                                 style: TextStyle(
                                   color: palette.muted,
@@ -401,9 +401,9 @@ class _PackageDetailDialog extends StatelessWidget {
                             ),
                           ),
                           icon: const Icon(Icons.calendar_month_rounded, size: 16),
-                          label: Text(
-                            hasOnlineDriver ? 'Pesan Paket Ini' : 'Cari Instruktur',
-                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
+                          label: const Text(
+                            'Atur Jadwal Latihan',
+                            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
                           ),
                         ),
                       ),
