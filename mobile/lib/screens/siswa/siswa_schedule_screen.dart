@@ -733,66 +733,195 @@ class _SiswaScheduleScreenState extends State<SiswaScheduleScreen> {
 
   void _openRatingDialog(BuildContext context, BookingOrder order) {
     int stars = 5;
+    String conductLabel = 'Baik & Profesional';
+    final commentCtrl = TextEditingController();
+    const conductOptions = [
+      'Baik & Profesional',
+      'Sikap Buruk / Kasar',
+      'Mesum / Pelecehan Seksual',
+    ];
+
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          backgroundColor: AppColors.surface,
-          title: Text(
-            'Nilai Pelatih ${order.instructorName}',
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text(
-                'Berikan rating atas kesabaran, penguasaan materi, dan ketepatan waktu instruktur.',
-                style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+        builder: (ctx, setDialogState) {
+          final isFlagged =
+              stars <= 2 || conductLabel != 'Baik & Profesional';
+          return AlertDialog(
+            backgroundColor: AppColors.surface,
+            title: Text(
+              'Nilai Pelatih ${order.instructorName}',
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+            ),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Penilaian Anda menjadi acuan Admin LPK sebelum mencairkan dana ke instruktur.',
+                    style: TextStyle(color: AppColors.textSecondary, fontSize: 11.5),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: List.generate(5, (idx) {
+                      final val = idx + 1;
+                      return IconButton(
+                        key: ValueKey('rate-star-$val'),
+                        onPressed: () => setDialogState(() => stars = val),
+                        icon: Icon(
+                          val <= stars ? Icons.star_rounded : Icons.star_border_rounded,
+                          color: AppColors.amber,
+                          size: 30,
+                        ),
+                      );
+                    }),
+                  ),
+                  Center(
+                    child: Text(
+                      '$stars / 5 Bintang',
+                      style: const TextStyle(
+                        color: AppColors.textPrimary,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Sikap & Keamanan Instruktur:',
+                    style: TextStyle(
+                      color: AppColors.textPrimary,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 12,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  ...conductOptions.map((opt) {
+                    final active = conductLabel == opt;
+                    final isSevere = opt != 'Baik & Profesional';
+                    final tint = isSevere ? AppColors.danger : AppColors.emerald;
+                    return GestureDetector(
+                      key: ValueKey('rate-conduct-$opt'),
+                      onTap: () => setDialogState(() {
+                        conductLabel = opt;
+                        if (opt == 'Mesum / Pelecehan Seksual' && stars > 1) {
+                          stars = 1;
+                        } else if (opt == 'Sikap Buruk / Kasar' && stars > 2) {
+                          stars = 2;
+                        }
+                      }),
+                      child: Container(
+                        width: double.infinity,
+                        margin: const EdgeInsets.only(bottom: 6),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: active
+                              ? tint.withValues(alpha: 0.12)
+                              : Colors.white,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: active ? tint : AppColors.borderSubtle,
+                            width: active ? 1.4 : 1,
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              active
+                                  ? Icons.radio_button_checked_rounded
+                                  : Icons.radio_button_unchecked_rounded,
+                              size: 16,
+                              color: active ? tint : AppColors.textMuted,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                opt,
+                                style: TextStyle(
+                                  color: active ? tint : AppColors.textPrimary,
+                                  fontSize: 11.5,
+                                  fontWeight:
+                                      active ? FontWeight.w800 : FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }),
+                  const SizedBox(height: 6),
+                  TextField(
+                    key: const ValueKey('rate-comment-field'),
+                    controller: commentCtrl,
+                    maxLines: 2,
+                    decoration: const InputDecoration(
+                      hintText: 'Catatan tambahan mengenai perilaku pelatih (opsional)...',
+                    ),
+                  ),
+                  if (isFlagged) ...[
+                    const SizedBox(height: 8),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(9),
+                      decoration: BoxDecoration(
+                        color: AppColors.danger.withValues(alpha: 0.10),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: AppColors.danger.withValues(alpha: 0.4),
+                        ),
+                      ),
+                      child: const Text(
+                        'Laporan rating buruk/pelecehan otomatis menahan dana mitra (pending) dan memicu sanksi tegas dari Admin LPK.',
+                        style: TextStyle(
+                          color: AppColors.danger,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          height: 1.35,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
               ),
-              const SizedBox(height: 14),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: List.generate(5, (idx) {
-                  final val = idx + 1;
-                  return IconButton(
-                    key: ValueKey('rate-star-$val'),
-                    onPressed: () => setDialogState(() => stars = val),
-                    icon: Icon(
-                      val <= stars ? Icons.star_rounded : Icons.star_border_rounded,
-                      color: AppColors.amber,
-                      size: 32,
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Batal'),
+              ),
+              ElevatedButton(
+                key: const ValueKey('rate-submit-btn'),
+                onPressed: () {
+                  appState.rateInstructor(
+                    orderId: order.id,
+                    stars: stars,
+                    conductLabel: conductLabel,
+                    comment: commentCtrl.text.trim(),
+                  );
+                  Navigator.pop(ctx);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        isFlagged
+                            ? 'Laporan keamanan & rating $stars★ dikirim ke Admin LPK. Dana mitra ditahan untuk sanksi.'
+                            : 'Terima kasih! Rating $stars★ dikirim untuk ${order.instructorName}.',
+                      ),
+                      backgroundColor:
+                          isFlagged ? AppColors.danger : AppColors.emerald,
                     ),
                   );
-                }),
-              ),
-              Text(
-                '$stars / 5 Bintang',
-                style: const TextStyle(
-                  color: AppColors.textPrimary,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 13,
-                ),
+                },
+                child: const Text('Kirim Rating'),
               ),
             ],
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
-            ElevatedButton(
-              key: const ValueKey('rate-submit-btn'),
-              onPressed: () {
-                appState.rateInstructor(orderId: order.id, stars: stars);
-                Navigator.pop(ctx);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('Terima kasih! Rating $stars★ dikirim untuk ${order.instructorName}.'),
-                    backgroundColor: AppColors.emerald,
-                  ),
-                );
-              },
-              child: const Text('Kirim Rating'),
-            ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }

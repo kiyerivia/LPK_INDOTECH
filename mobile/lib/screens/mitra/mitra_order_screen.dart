@@ -39,107 +39,159 @@ class MitraOrderScreen extends StatelessWidget {
         child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Matte CIJ Driver Status Banner (Solid Doff, No Gradient)
+          // Compact Single-Row CIJ Driver Status Banner
           Container(
-            padding: const EdgeInsets.all(18),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
             decoration: AppTheme.matteBanner(
               color: appState.mitraIsOnline ? AppColors.primary : const Color(0xFF44403C),
               radius: 18,
             ),
-            child: Column(
+            child: Row(
               children: [
-                Row(
-                  children: [
-                    AvatarInitial(
-                      initial: appState.userName.trim().isNotEmpty
-                          ? appState.userName.trim().split(' ').take(2).map((w) => w[0].toUpperCase()).join()
-                          : 'M',
-                      size: 46,
-                      online: appState.mitraIsOnline,
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                AvatarInitial(
+                  initial: appState.userName.trim().isNotEmpty
+                      ? appState.userName.trim().split(' ').take(2).map((w) => w[0].toUpperCase()).join()
+                      : 'M',
+                  size: 42,
+                  online: appState.mitraIsOnline,
+                ),
+                const SizedBox(width: 11),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
                         children: [
-                          Row(
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  appState.userName.isNotEmpty ? appState.userName : 'Mitra Driver',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15),
-                                ),
+                          Flexible(
+                            child: Text(
+                              appState.userName.isNotEmpty ? appState.userName : 'Mitra Driver',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 14.5,
                               ),
-                              const SizedBox(width: 6),
-                              const Icon(Icons.verified_rounded, color: AppColors.navBarActiveIcon, size: 16),
-                            ],
+                            ),
                           ),
-                          const SizedBox(height: 2),
-                          Text(
-                            appState.mitraInstructorCode.isNotEmpty
-                                ? '${appState.mitraInstructorCode}${appState.mitraReviews > 0 ? ' · ★ ${appState.mitraRating.toStringAsFixed(1)} (${appState.mitraReviews})' : ''} - ${appState.mitraCarInfo}'
-                                : '${appState.mitraReviews > 0 ? '★ ${appState.mitraRating.toStringAsFixed(1)} (${appState.mitraReviews}) - ' : ''}${appState.mitraCarInfo}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(color: Colors.white70, fontSize: 11.5),
+                          const SizedBox(width: 5),
+                          const Icon(
+                            Icons.verified_rounded,
+                            color: AppColors.navBarActiveIcon,
+                            size: 15,
                           ),
                         ],
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        appState.mitraInstructorCode.isNotEmpty
+                            ? '${appState.mitraInstructorCode}${appState.mitraReviews > 0 ? ' · ★ ${appState.mitraRating.toStringAsFixed(1)} (${appState.mitraReviews})' : ''} - ${appState.mitraCarInfo}'
+                            : '${appState.mitraReviews > 0 ? '★ ${appState.mitraRating.toStringAsFixed(1)} (${appState.mitraReviews}) - ' : ''}${appState.mitraCarInfo}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: Colors.white70, fontSize: 10.5),
+                      ),
+                      if (!isVerifiedInstructor) ...[
+                        const SizedBox(height: 2),
+                        const Text(
+                          'Menunggu verifikasi Admin LPK',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: AppColors.navBarActiveIcon,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  width: 30,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.22),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    appState.mitraIsOnline
+                        ? Icons.sensors_rounded
+                        : Icons.power_settings_new_rounded,
+                    color: appState.mitraIsOnline
+                        ? AppColors.navBarActiveIcon
+                        : Colors.white70,
+                    size: 16,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Switch(
+                      value: appState.mitraIsOnline,
+                      activeThumbColor: AppColors.primary,
+                      activeTrackColor: AppColors.navBarActiveIcon,
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      onChanged: appState.toggleMitraOnline,
+                    ),
+                    Text(
+                      appState.mitraIsOnline ? 'Online' : 'Offline',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 14),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.16),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        appState.mitraIsOnline ? Icons.sensors_rounded : Icons.power_settings_new_rounded,
-                        color: appState.mitraIsOnline ? AppColors.navBarActiveIcon : Colors.white70,
-                        size: 20,
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              appState.mitraIsOnline ? 'Online - Siap Terima Order' : 'Offline - Istirahat',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 12.5,
-                              ),
-                            ),
-                            Text(
-                              !isVerifiedInstructor
-                                  ? 'Menunggu verifikasi Admin LPK agar tampil di radar siswa'
-                                  : appState.mitraIsOnline
-                                      ? 'Menerima order kursus setir & uji sertifikat'
-                                      : 'Aktifkan saat tidak ada order agar mobil tetap menghasilkan',
-                              style: const TextStyle(color: Colors.white70, fontSize: 10.5),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Switch(
-                        value: appState.mitraIsOnline,
-                        activeThumbColor: AppColors.primary,
-                        activeTrackColor: AppColors.navBarActiveIcon,
-                        onChanged: appState.toggleMitraOnline,
-                      ),
-                    ],
-                  ),
-                ),
               ],
             ),
           ),
+
+          if (appState.activeMitraSanctionNote != null) ...[
+            const SizedBox(height: 10),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppColors.danger.withValues(alpha: 0.10),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.danger.withValues(alpha: 0.5)),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.gpp_bad_rounded, color: AppColors.danger, size: 22),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Sanksi & Penahanan Dana Aktif',
+                          style: TextStyle(
+                            color: AppColors.danger,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          appState.activeMitraSanctionNote!,
+                          style: const TextStyle(
+                            color: AppColors.textPrimary,
+                            fontSize: 11,
+                            height: 1.35,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
 
           const SizedBox(height: 12),
 
@@ -565,8 +617,10 @@ class MitraOrderScreen extends StatelessWidget {
               if (nextStage == TripStage.completed) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: Text('Sesi selesai! +${formatRupiah(trip.mitraEarning)} masuk ke Dompet Mitra.'),
-                    backgroundColor: AppColors.emerald,
+                    content: Text(
+                      'Sesi selesai! Laporan dikirim ke Admin LPK sebelum pencairan ${formatRupiah(trip.mitraEarning)}.',
+                    ),
+                    backgroundColor: AppColors.amber,
                   ),
                 );
                 onGoToEval();

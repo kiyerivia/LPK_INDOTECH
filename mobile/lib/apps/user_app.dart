@@ -4,6 +4,7 @@ import '../models/app_models.dart';
 import '../theme/app_theme.dart';
 import '../widgets/neon_navbar.dart';
 import '../widgets/booking_sheet.dart';
+import '../widgets/notifications_center.dart';
 import '../screens/auth/user_auth_screen.dart';
 import '../screens/siswa/siswa_home_screen.dart';
 import '../screens/siswa/siswa_search_screen.dart';
@@ -164,6 +165,38 @@ class _UserAppShellState extends State<UserAppShell> {
     );
   }
 
+  void _openNotificationsPopup() {
+    showNotificationsPopup(
+      context: context,
+      appState: _appState,
+      title: 'Pusat Notifikasi Siswa',
+      popupKey: const ValueKey('user-notifications-popup'),
+      accentColor: AppColors.primary,
+      actionLabelForCategory: (cat) {
+        switch (cat) {
+          case 'Order':
+          case 'Penilaian':
+          case 'Keamanan':
+            return 'Buka Jadwal';
+          case 'Rapor':
+            return 'Buka Rapor';
+          default:
+            return null;
+        }
+      },
+      onActionCategory: (cat) {
+        if (!mounted) return;
+        setState(() {
+          if (cat == 'Rapor') {
+            _tab = 3;
+          } else {
+            _tab = 2;
+          }
+        });
+      },
+    );
+  }
+
   Widget _buildHeader() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
@@ -208,6 +241,13 @@ class _UserAppShellState extends State<UserAppShell> {
                 ),
               ],
             ),
+          ),
+          const SizedBox(width: 8),
+          HeaderNotificationBell(
+            bellKey: const ValueKey('user-header-bell'),
+            unreadCount: _appState.unreadNotificationCount,
+            accentColor: AppColors.primary,
+            onTap: _openNotificationsPopup,
           ),
         ],
       ),

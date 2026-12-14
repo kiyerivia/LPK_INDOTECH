@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'package:flutter/material.dart';
 import '../models/app_models.dart';
 import '../services/web_platform_stub.dart'
@@ -6,6 +6,7 @@ import '../services/web_platform_stub.dart'
     as web_bridge;
 import '../theme/app_theme.dart';
 import '../widgets/neon_navbar.dart';
+import '../widgets/notifications_center.dart';
 import '../screens/auth/mitra_auth_screen.dart';
 import '../screens/mitra/mitra_order_screen.dart';
 import '../screens/mitra/mitra_eval_screen.dart';
@@ -26,7 +27,10 @@ class MitraApp extends StatelessWidget {
       title: 'CIJ Partner — Aplikasi Mitra Driver',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
-      home: MitraAppShell(sharedState: sharedState, onBackToPortal: onBackToPortal),
+      home: MitraAppShell(
+        sharedState: sharedState,
+        onBackToPortal: onBackToPortal,
+      ),
     );
   }
 }
@@ -53,7 +57,9 @@ class _MitraAppShellState extends State<MitraAppShell> {
     super.initState();
     _ownsState = widget.sharedState == null;
     _appState = widget.sharedState ?? AppState();
-    for (final o in _appState.orders.where((o) => o.stage == TripStage.pending)) {
+    for (final o in _appState.orders.where(
+      (o) => o.stage == TripStage.pending,
+    )) {
       _notifiedPendingIds.add(o.id);
     }
     _appState.addListener(_onChanged);
@@ -98,7 +104,8 @@ class _MitraAppShellState extends State<MitraAppShell> {
 
   @override
   Widget build(BuildContext context) {
-    final loggedInAsMitra = _appState.isLoggedIn && _appState.currentRole == UserRole.mitra;
+    final loggedInAsMitra =
+        _appState.isLoggedIn && _appState.currentRole == UserRole.mitra;
     if (!loggedInAsMitra) {
       return MitraAuthScreen(
         appState: _appState,
@@ -106,23 +113,36 @@ class _MitraAppShellState extends State<MitraAppShell> {
       );
     }
 
-    final pendingList =
-        _appState.orders.where((o) => o.stage == TripStage.pending).toList();
+    final pendingList = _appState.orders
+        .where((o) => o.stage == TripStage.pending)
+        .toList();
     final pendingOrders = pendingList.length;
     final latestPending = pendingList.isNotEmpty ? pendingList.first : null;
     final showOrderAlert =
         latestPending != null && _dismissedAlertOrderId != latestPending.id;
+    final unreadCount = _appState.unreadNotificationCount;
+    final totalBellBadge = unreadCount > 0 ? unreadCount : pendingOrders;
     final tabs = [
-      NavTabItem(label: 'Order', icon: Icons.local_taxi_rounded, badgeCount: pendingOrders),
+      NavTabItem(
+        label: 'Order',
+        icon: Icons.local_taxi_rounded,
+        badgeCount: pendingOrders,
+      ),
       const NavTabItem(label: 'Nilai', icon: Icons.fact_check_rounded),
-      const NavTabItem(label: 'Dompet', icon: Icons.account_balance_wallet_rounded),
+      const NavTabItem(
+        label: 'Dompet',
+        icon: Icons.account_balance_wallet_rounded,
+      ),
       const NavTabItem(label: 'Mitra', icon: Icons.verified_user_rounded),
     ];
 
     Widget screen;
     switch (_tab) {
       case 0:
-        screen = MitraOrderScreen(appState: _appState, onGoToEval: () => setState(() => _tab = 1));
+        screen = MitraOrderScreen(
+          appState: _appState,
+          onGoToEval: () => setState(() => _tab = 1),
+        );
         break;
       case 1:
         screen = MitraEvalScreen(appState: _appState);
@@ -131,7 +151,7 @@ class _MitraAppShellState extends State<MitraAppShell> {
         screen = MitraWalletScreen(appState: _appState);
         break;
       default:
-        screen = MitraProfileScreen(appState: _appState);
+        screen = MitraProfileScreen(appState: _appState, onLogout: _logout);
     }
 
     return Scaffold(
@@ -142,12 +162,15 @@ class _MitraAppShellState extends State<MitraAppShell> {
             bottom: false,
             child: Column(
               children: [
-                _buildHeader(pendingOrders),
+                _buildHeader(totalBellBadge),
                 if (showOrderAlert) _buildIncomingOrderBanner(latestPending),
                 Expanded(
                   child: AnimatedSwitcher(
                     duration: const Duration(milliseconds: 200),
-                    child: KeyedSubtree(key: ValueKey('mitra-$_tab'), child: screen),
+                    child: KeyedSubtree(
+                      key: ValueKey('mitra-$_tab'),
+                      child: screen,
+                    ),
                   ),
                 ),
               ],
@@ -255,7 +278,11 @@ class _MitraAppShellState extends State<MitraAppShell> {
           ),
           const SizedBox(width: 2),
           IconButton(
-            icon: const Icon(Icons.close_rounded, color: Colors.white70, size: 17),
+            icon: const Icon(
+              Icons.close_rounded,
+              color: Colors.white70,
+              size: 17,
+            ),
             visualDensity: VisualDensity.compact,
             padding: const EdgeInsets.all(4),
             constraints: const BoxConstraints(),
@@ -266,10 +293,36 @@ class _MitraAppShellState extends State<MitraAppShell> {
     );
   }
 
-  Widget _buildHeader(int pendingOrders) {
+  void _openNotificationsPopup() {
+    showNotificationsPopup(
+      context: context,
+      appState: _appState,
+      title: 'Pusat Notifikasi Mitra',
+      popupKey: const ValueKey('mitra-notifications-popup'),
+      accentColor: AppColors.primary,
+      actionLabelForCategory: (cat) {
+        if (cat == 'Order') return 'Buka Order';
+        if (cat == 'Keuangan' || cat == 'Sanksi') return 'Buka Dompet';
+        return null;
+      },
+      onActionCategory: (cat) {
+        if (!mounted) return;
+        setState(() {
+          if (cat == 'Order') {
+            _tab = 0;
+          } else if (cat == 'Keuangan' || cat == 'Sanksi') {
+            _tab = 2;
+          }
+        });
+      },
+    );
+  }
+
+  Widget _buildHeader(int totalBellBadge) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Container(
             width: 40,
@@ -290,7 +343,11 @@ class _MitraAppShellState extends State<MitraAppShell> {
             child: Image.asset(
               'assets/logo.png',
               fit: BoxFit.contain,
-              errorBuilder: (_, _, _) => const Icon(Icons.local_taxi_rounded, color: AppColors.primary, size: 20),
+              errorBuilder: (_, _, _) => const Icon(
+                Icons.local_taxi_rounded,
+                color: AppColors.primary,
+                size: 20,
+              ),
             ),
           ),
           const SizedBox(width: 10),
@@ -300,98 +357,31 @@ class _MitraAppShellState extends State<MitraAppShell> {
               children: [
                 Text(
                   'CIJ Mitra',
-                  style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w800, fontSize: 15.5),
+                  style: TextStyle(
+                    color: AppColors.textPrimary,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 15.5,
+                  ),
                 ),
                 Text(
                   'Mitra Instruktur',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: AppColors.textMuted, fontSize: 11, fontWeight: FontWeight.w500),
+                  style: TextStyle(
+                    color: AppColors.textMuted,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ],
             ),
           ),
           const SizedBox(width: 8),
-          GestureDetector(
-            onTap: () {
-              setState(() {
-                _tab = 0;
-                _dismissedAlertOrderId = null;
-              });
-              unawaited(_appState.refreshSync());
-            },
-            child: Container(
-              key: const ValueKey('mitra-header-bell'),
-              padding: const EdgeInsets.all(7),
-              decoration: BoxDecoration(
-                color: pendingOrders > 0
-                    ? AppColors.primary.withValues(alpha: 0.1)
-                    : Colors.white,
-                borderRadius: BorderRadius.circular(11),
-                border: Border.all(
-                  color: pendingOrders > 0
-                      ? AppColors.primary
-                      : AppColors.borderSubtle,
-                ),
-              ),
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Icon(
-                    pendingOrders > 0
-                        ? Icons.notifications_active_rounded
-                        : Icons.notifications_none_rounded,
-                    size: 17,
-                    color: pendingOrders > 0
-                        ? AppColors.primary
-                        : AppColors.textSecondary,
-                  ),
-                  if (pendingOrders > 0)
-                    Positioned(
-                      right: -2,
-                      top: -2,
-                      child: Container(
-                        width: 8,
-                        height: 8,
-                        decoration: const BoxDecoration(
-                          color: AppColors.primary,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          GestureDetector(
-            onTap: _logout,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.borderSubtle),
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFF1F1D1A).withValues(alpha: 0.05),
-                    blurRadius: 6,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    _appState.userName.trim().isNotEmpty ? _appState.userName.trim().split(' ').first : 'Mitra',
-                    style: const TextStyle(color: AppColors.textPrimary, fontSize: 11.5, fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(width: 6),
-                  const Icon(Icons.logout_rounded, size: 15, color: AppColors.danger),
-                ],
-              ),
-            ),
+          HeaderNotificationBell(
+            bellKey: const ValueKey('mitra-header-bell'),
+            unreadCount: totalBellBadge,
+            accentColor: AppColors.primary,
+            onTap: _openNotificationsPopup,
           ),
         ],
       ),

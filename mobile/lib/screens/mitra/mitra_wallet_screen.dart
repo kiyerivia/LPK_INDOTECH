@@ -60,9 +60,13 @@ class MitraWalletScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  appState.mitraEscrowBalance > 0
-                      ? 'Dana ditahan: ${formatRupiah(appState.mitraEscrowBalance)} (cair setelah kursus selesai)'
-                      : 'Bagi hasil ${appState.mitraSplitPercent}% masuk otomatis setelah kursus mengemudi selesai',
+                  appState.mitraHeldSanctionBalance > 0
+                      ? 'Dana ditahan (sanksi/review): ${formatRupiah(appState.mitraHeldSanctionBalance)}'
+                      : appState.mitraAwaitingLpkBalance > 0
+                          ? 'Menunggu konfirmasi Admin LPK: ${formatRupiah(appState.mitraAwaitingLpkBalance)}'
+                          : appState.mitraEscrowBalance > 0
+                              ? 'Dana ditahan: ${formatRupiah(appState.mitraEscrowBalance)} (cair setelah verifikasi LPK)'
+                              : 'Bagi hasil ${appState.mitraSplitPercent}% cair setelah laporan pelatihan dikonfirmasi Admin LPK',
                   style: const TextStyle(
                     color: Colors.white70,
                     fontSize: 11.5,
@@ -94,7 +98,9 @@ class MitraWalletScreen extends StatelessWidget {
                     label: Text(
                       appState.canWithdrawMitraWallet
                           ? 'Cairkan ke Rekening Bank'
-                          : 'Selesaikan Kursus untuk Cairkan',
+                          : appState.activeMitraSanctionNote != null
+                              ? 'Pencairan Ditahan (Sanksi LPK)'
+                              : 'Tunggu Konfirmasi LPK untuk Cairkan',
                       style: const TextStyle(
                         fontWeight: FontWeight.w800,
                         fontSize: 13,
@@ -106,7 +112,105 @@ class MitraWalletScreen extends StatelessWidget {
             ),
           ),
 
-          if (appState.mitraEscrowBalance > 0) ...[
+          if (appState.mitraHeldSanctionBalance > 0 || appState.activeMitraSanctionNote != null) ...[
+            const SizedBox(height: 12),
+            GlassCard(
+              highlight: true,
+              highlightColor: AppColors.danger,
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                children: [
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: AppColors.danger.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(
+                      Icons.gpp_bad_rounded,
+                      color: AppColors.danger,
+                      size: 20,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Dana Pending & Sanksi Aktif',
+                          style: TextStyle(
+                            color: AppColors.danger,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 12.5,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${appState.mitraHeldSanctionBalance > 0 ? '${formatRupiah(appState.mitraHeldSanctionBalance)} ditahan — ' : ''}${appState.activeMitraSanctionNote ?? 'Menunggu audit etika & rating siswa oleh LPK.'}',
+                          style: const TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+
+          if (appState.mitraAwaitingLpkBalance > 0) ...[
+            const SizedBox(height: 12),
+            GlassCard(
+              highlight: true,
+              highlightColor: AppColors.amber,
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                children: [
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: AppColors.amber.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(
+                      Icons.verified_user_rounded,
+                      color: AppColors.amber,
+                      size: 20,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Menunggu Konfirmasi Laporan Admin LPK',
+                          style: TextStyle(
+                            color: AppColors.textPrimary,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12.5,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${formatRupiah(appState.mitraAwaitingLpkBalance)} akan otomatis cair setelah Admin LPK mengonfirmasi hasil pelatihan beres & rating siswa aman.',
+                          style: const TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ] else if (appState.mitraEscrowBalance > 0 && appState.mitraHeldSanctionBalance == 0) ...[
             const SizedBox(height: 12),
             GlassCard(
               highlight: true,
@@ -142,7 +246,7 @@ class MitraWalletScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          '${formatRupiah(appState.mitraEscrowBalance)} akan otomatis cair ke saldo setelah kursus selesai.',
+                          '${formatRupiah(appState.mitraEscrowBalance)} akan diverifikasi Admin LPK setelah kursus selesai.',
                           style: const TextStyle(
                             color: AppColors.textSecondary,
                             fontSize: 11,
@@ -224,13 +328,13 @@ class MitraWalletScreen extends StatelessWidget {
           const SizedBox(height: 10),
 
           if (appState.walletTransactions.isEmpty)
-            const GlassCard(
-              padding: EdgeInsets.all(20),
+            GlassCard(
+              padding: const EdgeInsets.all(20),
               child: Center(
                 child: Text(
-                  'Belum ada riwayat insentif atau penarikan saldo. Insentif 60% otomatis masuk setelah sesi pelatihan selesai.',
+                  'Belum ada riwayat insentif atau penarikan saldo. Insentif ${appState.mitraSplitPercent}% cair setelah laporan pelatihan dikonfirmasi Admin LPK.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+                  style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
                 ),
               ),
             )

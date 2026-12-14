@@ -255,7 +255,7 @@ void main() {
       expect(sharedState.canWithdrawMitraWallet, isFalse);
       expect(sharedState.withdrawWallet(468000, 'Bank BCA ****4821'), isFalse);
       expect(find.text('Dana Ditahan (Kursus Berjalan)'), findsOneWidget);
-      expect(find.text('Selesaikan Kursus untuk Cairkan'), findsOneWidget);
+      expect(find.text('Tunggu Konfirmasi LPK untuk Cairkan'), findsOneWidget);
 
       // =========================================================================
       // STEP 5: Driver aktifkan Online, terima order, jalankan kursus sampai SELESAI
@@ -265,7 +265,7 @@ void main() {
 
       await tester.tap(find.byType(Switch));
       await tester.pumpAndSettle();
-      expect(find.text('Online - Siap Terima Order'), findsOneWidget);
+      expect(find.text('Online'), findsOneWidget);
       expect(find.text('Siti Rahma'), findsOneWidget);
 
       await tester.ensureVisible(find.text('Terima Order'));
@@ -303,17 +303,26 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(sharedState.orders.first.stage, TripStage.completed);
+      expect(sharedState.orders.first.payoutStatus, PayoutReviewStatus.awaitingLpk);
+      expect(sharedState.mitraEscrowBalance, 468000);
+      expect(sharedState.mitraAwaitingLpkBalance, 468000);
+      expect(sharedState.mitraWalletBalance, 0);
+      expect(sharedState.canWithdrawMitraWallet, isFalse);
+
+      // Admin LPK konfirmasi hasil pelatihan beres -> dana otomatis cair ke Dompet Mitra
+      sharedState.confirmLpkPayout(sharedState.orders.first.id);
+      await tester.pumpAndSettle();
       expect(sharedState.mitraEscrowBalance, 0);
       expect(sharedState.mitraWalletBalance, 468000);
       expect(sharedState.canWithdrawMitraWallet, isTrue);
 
       // =========================================================================
-      // STEP 6: Setelah kursus kelar, driver cairkan Rp 468.000 ke rekening bank!
+      // STEP 6: Setelah Admin LPK cairkan, driver tarik Rp 468.000 ke rekening bank!
       // =========================================================================
       await tester.tap(find.text('Dompet'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Rp 468.000'), findsOneWidget);
+      expect(find.text('Rp 468.000'), findsWidgets);
       expect(find.text('Cairkan ke Rekening Bank'), findsOneWidget);
 
       await tester.tap(find.text('Cairkan ke Rekening Bank'));
@@ -366,7 +375,7 @@ void main() {
       expect(find.text('Radar Nonaktif'), findsOneWidget);
       await tester.tap(find.byType(Switch));
       await tester.pumpAndSettle();
-      expect(find.text('Online - Siap Terima Order'), findsOneWidget);
+      expect(find.text('Online'), findsOneWidget);
       expect(find.text('Aktif di Radar Siswa'), findsOneWidget);
 
       // Sinkronkan snapshot Mitra ke Siswa dan Master
@@ -454,16 +463,10 @@ void main() {
 
       syncAll(mitraState);
       expect(siswaState.orders.first.stage, TripStage.completed);
-      expect(mitraState.mitraWalletBalance, 468000);
-      expect(mitraState.canWithdrawMitraWallet, isTrue);
-
-      await tester.tap(find.text('Dompet'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Cairkan ke Rekening Bank'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Cairkan Rp 468.000'));
-      await tester.pumpAndSettle();
+      // Belum dikonfirmasi LPK -> dana masih ditahan di awaitingLpk
       expect(mitraState.mitraWalletBalance, 0);
+      expect(mitraState.mitraAwaitingLpkBalance, 468000);
+      expect(mitraState.canWithdrawMitraWallet, isFalse);
 
       // 4. Siswa membuka Jadwal Riwayat Pertemuan & memberi rating bintang ke Bambang Sugiantoro
       await tester.pumpWidget(UserApp(sharedState: siswaState));
@@ -481,6 +484,44 @@ void main() {
       syncAll(siswaState);
       expect(mitraState.mitraReviews, 9);
       expect(mitraState.mitraRating, 4.8);
+
+      // 5. Admin LPK buka Console -> cek rating & laporan -> klik Konfirmasi & Cairkan
+      await tester.pumpWidget(ConsoleApp(sharedState: masterState));
+      await tester.pumpAndSettle();
+      final consoleFields = find.byType(TextField);
+      await tester.enterText(consoleFields.at(0), 'superadmin@lpk-cij.id');
+      await tester.enterText(consoleFields.at(1), 'SuperAdmin@CIJ2026');
+      await tester.tap(find.text('Masuk'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Mitra'));
+      await tester.pumpAndSettle();
+      final orderId = mitraState.orders.first.id;
+      expect(find.byKey(ValueKey('lpk-payout-card-$orderId')), findsOneWidget);
+      expect(find.textContaining('4★ • Baik & Profesional'), findsOneWidget);
+      await tester.tap(find.byKey(ValueKey('lpk-approve-payout-$orderId')));
+      await tester.pumpAndSettle();
+      syncAll(masterState);
+
+      // 6. Saldo cair di CIJ Mitra + masuk notifikasi pro -> Mitra tarik Rp 468.000
+      expect(mitraState.mitraWalletBalance, 468000);
+      expect(mitraState.canWithdrawMitraWallet, isTrue);
+
+      await tester.pumpWidget(MitraApp(sharedState: mitraState));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('mitra-header-bell')));
+      await tester.pumpAndSettle();
+      expect(find.text('Dana Pelatihan Dicairkan Admin LPK!'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('notif-popup-close')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Dompet'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cairkan ke Rekening Bank'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cairkan Rp 468.000'));
+      await tester.pumpAndSettle();
+      expect(mitraState.mitraWalletBalance, 0);
     },
   );
 
@@ -556,8 +597,13 @@ void main() {
       await tester.pumpAndSettle();
       syncBoth(mitraState);
 
-      // 4. Siswa buka tab Jadwal -> melihat status OTW live + mode Street View
+      // 4. Siswa cek notifikasi OTW terhubung + buka tab Jadwal melihat status OTW live + mode Street View
       await tester.pumpWidget(UserApp(sharedState: siswaState));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('user-header-bell')));
+      await tester.pumpAndSettle();
+      expect(find.text('Mitra Sedang OTW Menjemput!'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('notif-popup-close')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Jadwal'));
       await tester.pumpAndSettle();
@@ -803,6 +849,113 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('E-Sertifikat Pelatihan Teori SIM'), findsOneWidget);
       expect(find.text('E-Sertifikat SIM C1'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Safety & Bad Rating Flow: Student Reports Sexual Harassment -> Payout Held (Pending), Sanction Issued & Radar Blocked',
+    (tester) async {
+      tester.view.physicalSize = const Size(430, 932);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final siswaState = AppState(enableSync: false);
+      final mitraState = AppState(enableSync: false);
+      final masterState = AppState(enableSync: false);
+
+      void syncAll(AppState source) {
+        final snap = source.toSharedSnapshot();
+        for (final peer in [siswaState, mitraState, masterState]) {
+          if (!identical(peer, source)) {
+            peer.mergeSharedSnapshot(snap);
+          }
+        }
+      }
+
+      mitraState.login(
+        name: 'Bambang Sugiantoro',
+        email: 'mitra@lpk-cij.id',
+        role: UserRole.mitra,
+        phone: '0812-2600-1001',
+      );
+      mitraState.toggleMitraOnline(true);
+      syncAll(mitraState);
+
+      siswaState.login(
+        name: 'Dimas Aditya',
+        email: 'siswa@lpk-cij.id',
+        role: UserRole.siswa,
+        phone: '0812-3456-7890',
+      );
+      siswaState.createBooking(
+        instructor: siswaState.instructors.first,
+        package: siswaState.packages.first,
+        date: DateTime(2026, 12, 16),
+        timeSlot: '08:00 - 10:00 WIB',
+        transmission: 'Manual (MT)',
+        pickupAddress: 'Purwokerto Utara',
+      );
+      syncAll(siswaState);
+
+      final orderId = mitraState.orders.first.id;
+      mitraState.updateOrderStage(orderId, TripStage.accepted);
+      mitraState.updateOrderStage(orderId, TripStage.completed);
+      syncAll(mitraState);
+
+      // Siswa menilai buruk (1★ + Mesum / Pelecehan Seksual) via UI dialog
+      await tester.pumpWidget(UserApp(sharedState: siswaState));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Jadwal'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Beri Rating Pelatih'));
+      await tester.tap(find.text('Beri Rating Pelatih'));
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('rate-conduct-Mesum / Pelecehan Seksual')),
+      );
+      await tester.tap(
+        find.byKey(const ValueKey('rate-conduct-Mesum / Pelecehan Seksual')),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('rate-comment-field')),
+        'Instruktur berperilaku tidak sopan selama sesi.',
+      );
+      await tester.tap(find.byKey(const ValueKey('rate-submit-btn')));
+      await tester.pumpAndSettle();
+
+      syncAll(siswaState);
+
+      // Verifikasi dana Mitra DITAHAN (pending), tidak bisa ditarik, sanksi aktif, dan radar dibekukan
+      expect(mitraState.orders.first.payoutStatus, PayoutReviewStatus.heldSanction);
+      expect(mitraState.mitraWalletBalance, 0);
+      expect(mitraState.mitraHeldSanctionBalance, 324000);
+      expect(mitraState.canWithdrawMitraWallet, isFalse);
+      expect(mitraState.currentMitraInstructor?.isSanctioned, isTrue);
+      expect(mitraState.currentMitraInstructor?.isOnline, isFalse);
+      expect(masterState.complaints.length, 1);
+
+      // Buka CIJ Mitra -> tampil peringatan Sanksi & notifikasi sanksi di lonceng
+      // serta notifikasi terhubung ke Admin/Master & Siswa
+      expect(
+        masterState
+            .notificationsForRole(UserRole.admin)
+            .any((n) => n.title.contains('DARURAT: Laporan Pelecehan')),
+        isTrue,
+      );
+      expect(
+        siswaState
+            .notificationsForRole(UserRole.siswa)
+            .any((n) => n.title.contains('Laporan Keamanan Diterima')),
+        isTrue,
+      );
+      await tester.pumpWidget(MitraApp(sharedState: mitraState));
+      await tester.pumpAndSettle();
+      expect(find.text('Sanksi & Penahanan Dana Aktif'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('mitra-header-bell')));
+      await tester.pumpAndSettle();
+      expect(find.text('Dana Ditahan & Sanksi Aktif'), findsOneWidget);
     },
   );
 }

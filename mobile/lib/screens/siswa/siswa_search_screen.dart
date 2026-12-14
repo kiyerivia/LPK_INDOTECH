@@ -39,7 +39,7 @@ class _SiswaSearchScreenState extends State<SiswaSearchScreen> {
 
   List<Instructor> get _nearestInstructors {
     final list = widget.appState.instructors.where((i) {
-      final isOnline = i.isOnline;
+      final isOnline = i.isOnline && !i.isSanctioned;
       final inRadius = i.distanceKm <= _radiusKm;
       final matchTrans = _transmission == 'Semua' || i.transmissions.contains(_transmission);
       final matchQuery = _query.isEmpty ||

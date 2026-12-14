@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../models/app_models.dart';
 import '../theme/app_theme.dart';
 import '../widgets/neon_navbar.dart';
+import '../widgets/notifications_center.dart';
 import '../screens/auth/console_auth_screen.dart';
 import '../screens/master/master_overview_screen.dart';
 import '../screens/master/master_lpk_screen.dart';
@@ -89,17 +90,26 @@ class _ConsoleAppShellState extends State<ConsoleAppShell> {
     final showMasterTabs = _appState.isMaster && !_masterViewingLpkMode;
     final pendingLpks = _appState.lpkBranches.where((b) => b.status == 'pending').length;
     final pendingKyc = _appState.pendingMitras.where((m) => m.status == 'pending').length;
+    final pendingPayoutReviews = _appState.orders
+        .where(
+          (o) =>
+              o.stage == TripStage.completed &&
+              (o.payoutStatus == PayoutReviewStatus.awaitingLpk ||
+                  o.payoutStatus == PayoutReviewStatus.heldSanction),
+        )
+        .length;
+    final mitraBadgeCount = pendingKyc + pendingPayoutReviews;
 
     final tabs = showMasterTabs
         ? [
             const NavTabItem(label: 'Nasional', icon: Icons.public_rounded),
             NavTabItem(label: 'Verif LPK', icon: Icons.domain_verification_rounded, badgeCount: pendingLpks),
-            NavTabItem(label: 'Audit', icon: Icons.how_to_reg_rounded, badgeCount: pendingKyc),
+            NavTabItem(label: 'Audit', icon: Icons.how_to_reg_rounded, badgeCount: mitraBadgeCount),
             const NavTabItem(label: 'Master', icon: Icons.workspace_premium_rounded),
           ]
         : [
             const NavTabItem(label: 'Omzet', icon: Icons.analytics_rounded),
-            NavTabItem(label: 'Mitra', icon: Icons.how_to_reg_rounded, badgeCount: pendingKyc),
+            NavTabItem(label: 'Mitra', icon: Icons.how_to_reg_rounded, badgeCount: mitraBadgeCount),
             const NavTabItem(label: 'Siswa', icon: Icons.school_rounded),
             const NavTabItem(label: 'Atur', icon: Icons.tune_rounded),
           ];
@@ -120,7 +130,7 @@ class _ConsoleAppShellState extends State<ConsoleAppShell> {
           screen = AdminMitraScreen(appState: _appState);
           break;
         default:
-          screen = AdminConfigScreen(appState: _appState);
+          screen = AdminConfigScreen(appState: _appState, onLogout: _logout);
       }
     } else {
       switch (_tab) {
@@ -134,7 +144,7 @@ class _ConsoleAppShellState extends State<ConsoleAppShell> {
           screen = AdminSiswaScreen(appState: _appState);
           break;
         default:
-          screen = AdminConfigScreen(appState: _appState);
+          screen = AdminConfigScreen(appState: _appState, onLogout: _logout);
       }
     }
 
@@ -175,6 +185,34 @@ class _ConsoleAppShellState extends State<ConsoleAppShell> {
           ),
         ],
       ),
+    );
+  }
+
+  void _openNotificationsPopup(Color accent, bool showMasterTabs) {
+    showNotificationsPopup(
+      context: context,
+      appState: _appState,
+      title: showMasterTabs ? 'Pusat Notifikasi Master' : 'Pusat Notifikasi LPK',
+      popupKey: const ValueKey('console-notifications-popup'),
+      accentColor: accent,
+      actionLabelForCategory: (cat) {
+        switch (cat) {
+          case 'Order':
+          case 'Keuangan':
+          case 'Sanksi':
+          case 'Penilaian':
+          case 'Audit':
+            return showMasterTabs ? 'Buka Audit' : 'Buka Mitra';
+          default:
+            return null;
+        }
+      },
+      onActionCategory: (_) {
+        if (!mounted) return;
+        setState(() {
+          _tab = showMasterTabs ? 2 : 1;
+        });
+      },
     );
   }
 
@@ -225,38 +263,12 @@ class _ConsoleAppShellState extends State<ConsoleAppShell> {
               ],
             ),
           ),
-          GestureDetector(
-            onTap: _logout,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.borderSubtle),
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFF1F1D1A).withValues(alpha: 0.05),
-                    blurRadius: 6,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    _appState.isMaster ? 'Master' : 'Admin LPK',
-                    style: const TextStyle(
-                      color: AppColors.textPrimary,
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  const Icon(Icons.logout_rounded, size: 15, color: AppColors.danger),
-                ],
-              ),
-            ),
+          const SizedBox(width: 8),
+          HeaderNotificationBell(
+            bellKey: const ValueKey('console-header-bell'),
+            unreadCount: _appState.unreadNotificationCount,
+            accentColor: accent,
+            onTap: () => _openNotificationsPopup(accent, showMasterTabs),
           ),
         ],
       ),

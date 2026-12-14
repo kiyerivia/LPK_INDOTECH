@@ -8,8 +8,9 @@ import '../../widgets/common.dart';
 
 class AdminConfigScreen extends StatefulWidget {
   final AppState appState;
+  final VoidCallback? onLogout;
 
-  const AdminConfigScreen({super.key, required this.appState});
+  const AdminConfigScreen({super.key, required this.appState, this.onLogout});
 
   @override
   State<AdminConfigScreen> createState() => _AdminConfigScreenState();
@@ -243,6 +244,20 @@ class _AdminConfigScreenState extends State<AdminConfigScreen> {
               )),
 
           const SizedBox(height: 16),
+          if (widget.onLogout != null) ...[
+            NeonButton(
+              key: const ValueKey('admin-config-logout-btn'),
+              label: appState.isMaster
+                  ? 'Keluar Akun Master'
+                  : 'Keluar Akun Admin LPK',
+              icon: Icons.logout_rounded,
+              outlined: true,
+              color: AppColors.danger,
+              width: double.infinity,
+              onPressed: widget.onLogout,
+            ),
+            const SizedBox(height: 12),
+          ],
           Center(
             child: Text(
               AppVersions.console.shortLabel,

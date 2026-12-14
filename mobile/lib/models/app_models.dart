@@ -92,6 +92,8 @@ class Instructor {
   final bool dualBrakeVerified;
   final double mapX;
   final double mapY;
+  final bool isSanctioned;
+  final String sanctionNote;
 
   const Instructor({
     required this.id,
@@ -113,6 +115,8 @@ class Instructor {
     this.dualBrakeVerified = true,
     required this.mapX,
     required this.mapY,
+    this.isSanctioned = false,
+    this.sanctionNote = '',
   });
 
   Instructor copyWith({
@@ -121,6 +125,8 @@ class Instructor {
     int? reviews,
     int? sessionsCompleted,
     bool? isOnline,
+    bool? isSanctioned,
+    String? sanctionNote,
   }) {
     return Instructor(
       id: id,
@@ -142,31 +148,35 @@ class Instructor {
       dualBrakeVerified: dualBrakeVerified,
       mapX: mapX,
       mapY: mapY,
+      isSanctioned: isSanctioned ?? this.isSanctioned,
+      sanctionNote: sanctionNote ?? this.sanctionNote,
     );
   }
 
   Map<String, dynamic> toJson(int updatedAt) => {
-        'id': id,
-        'instructorCode': instructorCode,
-        'name': name,
-        'initial': initial,
-        'originDriver': originDriver,
-        'carModel': carModel,
-        'plateNumber': plateNumber,
-        'rating': rating,
-        'reviews': reviews,
-        'distanceKm': distanceKm,
-        'etaMinutes': etaMinutes,
-        'transmissions': transmissions,
-        'experienceYears': experienceYears,
-        'sessionsCompleted': sessionsCompleted,
-        'area': area,
-        'isOnline': isOnline,
-        'dualBrakeVerified': dualBrakeVerified,
-        'mapX': mapX,
-        'mapY': mapY,
-        'updatedAt': updatedAt,
-      };
+    'id': id,
+    'instructorCode': instructorCode,
+    'name': name,
+    'initial': initial,
+    'originDriver': originDriver,
+    'carModel': carModel,
+    'plateNumber': plateNumber,
+    'rating': rating,
+    'reviews': reviews,
+    'distanceKm': distanceKm,
+    'etaMinutes': etaMinutes,
+    'transmissions': transmissions,
+    'experienceYears': experienceYears,
+    'sessionsCompleted': sessionsCompleted,
+    'area': area,
+    'isOnline': isOnline,
+    'dualBrakeVerified': dualBrakeVerified,
+    'mapX': mapX,
+    'mapY': mapY,
+    'isSanctioned': isSanctioned,
+    'sanctionNote': sanctionNote,
+    'updatedAt': updatedAt,
+  };
 
   static Instructor fromJson(Map<String, dynamic> json) {
     return Instructor(
@@ -181,7 +191,8 @@ class Instructor {
       reviews: (json['reviews'] as num?)?.toInt() ?? 0,
       distanceKm: (json['distanceKm'] as num?)?.toDouble() ?? 2.5,
       etaMinutes: (json['etaMinutes'] as num?)?.toInt() ?? 8,
-      transmissions: (json['transmissions'] as List?)?.map((e) => e.toString()).toList() ??
+      transmissions:
+          (json['transmissions'] as List?)?.map((e) => e.toString()).toList() ??
           const ['Manual', 'Matic'],
       experienceYears: (json['experienceYears'] as num?)?.toInt() ?? 2,
       sessionsCompleted: (json['sessionsCompleted'] as num?)?.toInt() ?? 0,
@@ -190,6 +201,8 @@ class Instructor {
       dualBrakeVerified: json['dualBrakeVerified'] as bool? ?? true,
       mapX: (json['mapX'] as num?)?.toDouble() ?? 0.5,
       mapY: (json['mapY'] as num?)?.toDouble() ?? 0.5,
+      isSanctioned: json['isSanctioned'] as bool? ?? false,
+      sanctionNote: json['sanctionNote']?.toString() ?? '',
     );
   }
 }
@@ -297,18 +310,125 @@ class PlannedSession {
   }
 
   Map<String, dynamic> toJson() => {
-        'sessionNumber': sessionNumber,
-        'dateIso': date.toIso8601String(),
-        'timeSlot': timeSlot,
-        'area': area,
-      };
+    'sessionNumber': sessionNumber,
+    'dateIso': date.toIso8601String(),
+    'timeSlot': timeSlot,
+    'area': area,
+  };
 
   static PlannedSession fromJson(Map<String, dynamic> json) {
     return PlannedSession(
       sessionNumber: (json['sessionNumber'] as num?)?.toInt() ?? 1,
-      date: DateTime.tryParse(json['dateIso']?.toString() ?? '') ?? DateTime.now(),
+      date:
+          DateTime.tryParse(json['dateIso']?.toString() ?? '') ??
+          DateTime.now(),
       timeSlot: json['timeSlot']?.toString() ?? '08:00 - 10:00 WIB',
       area: json['area']?.toString() ?? 'Purwokerto Utara',
+    );
+  }
+}
+
+enum PayoutReviewStatus { locked, awaitingLpk, released, heldSanction }
+
+enum NotificationSeverity { info, success, warning, danger }
+
+class MitraNotification {
+  final String id;
+  final String title;
+  final String message;
+  final DateTime createdAt;
+  final bool isRead;
+  final NotificationSeverity severity;
+  final String category;
+  final List<String> audiences;
+
+  const MitraNotification({
+    required this.id,
+    required this.title,
+    required this.message,
+    required this.createdAt,
+    this.isRead = false,
+    this.severity = NotificationSeverity.info,
+    this.category = 'Sistem',
+    this.audiences = const ['mitra'],
+  });
+
+  bool matchesRole(UserRole role) {
+    if (audiences.contains('all')) return true;
+    switch (role) {
+      case UserRole.siswa:
+        return audiences.contains('siswa');
+      case UserRole.mitra:
+        return audiences.contains('mitra');
+      case UserRole.admin:
+        return audiences.contains('admin') || audiences.contains('master');
+    }
+  }
+
+  String get formattedDateTime {
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'Mei',
+      'Jun',
+      'Jul',
+      'Agu',
+      'Sep',
+      'Okt',
+      'Nov',
+      'Des',
+    ];
+    final hh = createdAt.hour.toString().padLeft(2, '0');
+    final mm = createdAt.minute.toString().padLeft(2, '0');
+    return '${createdAt.day} ${months[createdAt.month - 1]} ${createdAt.year} • $hh:$mm WIB';
+  }
+
+  MitraNotification copyWith({bool? isRead}) {
+    return MitraNotification(
+      id: id,
+      title: title,
+      message: message,
+      createdAt: createdAt,
+      isRead: isRead ?? this.isRead,
+      severity: severity,
+      category: category,
+      audiences: audiences,
+    );
+  }
+
+  Map<String, dynamic> toJson(int updatedAt) => {
+    'id': id,
+    'title': title,
+    'message': message,
+    'createdAtMs': createdAt.millisecondsSinceEpoch,
+    'severity': severity.name,
+    'category': category,
+    'audiences': audiences,
+    'updatedAt': updatedAt,
+  };
+
+  factory MitraNotification.fromJson(Map<String, dynamic> json) {
+    final createdMs = (json['createdAtMs'] as num?)?.toInt();
+    final rawAudiences = json['audiences'];
+    final parsedAudiences = rawAudiences is List
+        ? rawAudiences.map((e) => e.toString()).toList()
+        : const <String>['mitra'];
+    return MitraNotification(
+      id: json['id']?.toString() ?? '',
+      title: json['title']?.toString() ?? '',
+      message: json['message']?.toString() ?? '',
+      createdAt: createdMs != null
+          ? DateTime.fromMillisecondsSinceEpoch(createdMs)
+          : DateTime.now(),
+      isRead: false,
+      severity: NotificationSeverity.values.firstWhere(
+        (s) => s.name == json['severity']?.toString(),
+        orElse: () => NotificationSeverity.info,
+      ),
+      category: json['category']?.toString() ?? 'Sistem',
+      audiences: parsedAudiences.isEmpty ? const ['mitra'] : parsedAudiences,
     );
   }
 }
@@ -344,6 +464,10 @@ class BookingOrder {
   final String trackingNote;
   final List<PlannedSession> scheduledSessions;
   final int rescheduleCount;
+  final PayoutReviewStatus payoutStatus;
+  final String studentConductLabel;
+  final String lpkReviewNote;
+  final String sanctionTitle;
 
   const BookingOrder({
     required this.id,
@@ -373,6 +497,10 @@ class BookingOrder {
     this.trackingNote = '',
     this.scheduledSessions = const [],
     this.rescheduleCount = 0,
+    this.payoutStatus = PayoutReviewStatus.locked,
+    this.studentConductLabel = '',
+    this.lpkReviewNote = '',
+    this.sanctionTitle = '',
   });
 
   int get remainingReschedules =>
@@ -382,7 +510,8 @@ class BookingOrder {
     const earthRadiusKm = 6371.0;
     final dLat = (pickupLat - driverLat) * math.pi / 180.0;
     final dLng = (pickupLng - driverLng) * math.pi / 180.0;
-    final a = math.sin(dLat / 2) * math.sin(dLat / 2) +
+    final a =
+        math.sin(dLat / 2) * math.sin(dLat / 2) +
         math.cos(driverLat * math.pi / 180.0) *
             math.cos(pickupLat * math.pi / 180.0) *
             math.sin(dLng / 2) *
@@ -416,6 +545,10 @@ class BookingOrder {
     String? trackingNote,
     List<PlannedSession>? scheduledSessions,
     int? rescheduleCount,
+    PayoutReviewStatus? payoutStatus,
+    String? studentConductLabel,
+    String? lpkReviewNote,
+    String? sanctionTitle,
   }) {
     return BookingOrder(
       id: id,
@@ -445,43 +578,52 @@ class BookingOrder {
       trackingNote: trackingNote ?? this.trackingNote,
       scheduledSessions: scheduledSessions ?? this.scheduledSessions,
       rescheduleCount: rescheduleCount ?? this.rescheduleCount,
+      payoutStatus: payoutStatus ?? this.payoutStatus,
+      studentConductLabel: studentConductLabel ?? this.studentConductLabel,
+      lpkReviewNote: lpkReviewNote ?? this.lpkReviewNote,
+      sanctionTitle: sanctionTitle ?? this.sanctionTitle,
     );
   }
 
   Map<String, dynamic> toJson(int updatedAt) => {
-        'id': id,
-        'serviceCategory': serviceCategory.name,
-        'studentName': studentName,
-        'studentPhone': studentPhone,
-        'pickupAddress': pickupAddress,
-        'destinationAddress': destinationAddress,
-        'distanceKm': distanceKm,
-        'instructorId': instructorId,
-        'instructorName': instructorName,
-        'carInfo': carInfo,
-        'transmission': transmission,
-        'packageName': packageName,
-        'dateIso': date.toIso8601String(),
-        'timeSlot': timeSlot,
-        'totalPrice': totalPrice,
-        'mitraEarning': mitraEarning,
-        'sessionIndex': sessionIndex,
-        'totalSessions': totalSessions,
-        'stage': stage.name,
-        'studentRating': studentRating,
-        'pickupLat': pickupLat,
-        'pickupLng': pickupLng,
-        'driverLat': driverLat,
-        'driverLng': driverLng,
-        'trackingNote': trackingNote,
-        'scheduledSessions': scheduledSessions.map((s) => s.toJson()).toList(),
-        'rescheduleCount': rescheduleCount,
-        'updatedAt': updatedAt,
-      };
+    'id': id,
+    'serviceCategory': serviceCategory.name,
+    'studentName': studentName,
+    'studentPhone': studentPhone,
+    'pickupAddress': pickupAddress,
+    'destinationAddress': destinationAddress,
+    'distanceKm': distanceKm,
+    'instructorId': instructorId,
+    'instructorName': instructorName,
+    'carInfo': carInfo,
+    'transmission': transmission,
+    'packageName': packageName,
+    'dateIso': date.toIso8601String(),
+    'timeSlot': timeSlot,
+    'totalPrice': totalPrice,
+    'mitraEarning': mitraEarning,
+    'sessionIndex': sessionIndex,
+    'totalSessions': totalSessions,
+    'stage': stage.name,
+    'studentRating': studentRating,
+    'pickupLat': pickupLat,
+    'pickupLng': pickupLng,
+    'driverLat': driverLat,
+    'driverLng': driverLng,
+    'trackingNote': trackingNote,
+    'scheduledSessions': scheduledSessions.map((s) => s.toJson()).toList(),
+    'rescheduleCount': rescheduleCount,
+    'payoutStatus': payoutStatus.name,
+    'studentConductLabel': studentConductLabel,
+    'lpkReviewNote': lpkReviewNote,
+    'sanctionTitle': sanctionTitle,
+    'updatedAt': updatedAt,
+  };
 
   static BookingOrder fromJson(Map<String, dynamic> json) {
     final catName = json['serviceCategory']?.toString() ?? 'drivingCourse';
     final stageName = json['stage']?.toString() ?? 'pending';
+    final payoutName = json['payoutStatus']?.toString() ?? 'locked';
     final rawSessions = json['scheduledSessions'];
     final sessions = <PlannedSession>[];
     if (rawSessions is List) {
@@ -507,7 +649,9 @@ class BookingOrder {
       carInfo: json['carInfo']?.toString() ?? '-',
       transmission: json['transmission']?.toString() ?? 'Manual',
       packageName: json['packageName']?.toString() ?? 'Regular',
-      date: DateTime.tryParse(json['dateIso']?.toString() ?? '') ?? DateTime.now(),
+      date:
+          DateTime.tryParse(json['dateIso']?.toString() ?? '') ??
+          DateTime.now(),
       timeSlot: json['timeSlot']?.toString() ?? '09:00 - 11:00 WIB',
       totalPrice: (json['totalPrice'] as num?)?.toInt() ?? 0,
       mitraEarning: (json['mitraEarning'] as num?)?.toInt() ?? 0,
@@ -525,6 +669,13 @@ class BookingOrder {
       trackingNote: json['trackingNote']?.toString() ?? '',
       scheduledSessions: sessions,
       rescheduleCount: (json['rescheduleCount'] as num?)?.toInt() ?? 0,
+      payoutStatus: PayoutReviewStatus.values.firstWhere(
+        (p) => p.name == payoutName,
+        orElse: () => PayoutReviewStatus.locked,
+      ),
+      studentConductLabel: json['studentConductLabel']?.toString() ?? '',
+      lpkReviewNote: json['lpkReviewNote']?.toString() ?? '',
+      sanctionTitle: json['sanctionTitle']?.toString() ?? '',
     );
   }
 }
@@ -620,29 +771,30 @@ class PendingMitra {
   }
 
   Map<String, dynamic> toJson(int updatedAt) => {
-        'id': id,
-        'name': name,
-        'phone': phone,
-        'driverBackground': driverBackground,
-        'simType': simType,
-        'carInfo': carInfo,
-        'area': area,
-        'instructorCode': instructorCode,
-        'ktpUploaded': ktpUploaded,
-        'simUploaded': simUploaded,
-        'stnkUploaded': stnkUploaded,
-        'dualBrakeChecked': dualBrakeChecked,
-        'safetyTrainingPassed': safetyTrainingPassed,
-        'status': status,
-        'updatedAt': updatedAt,
-      };
+    'id': id,
+    'name': name,
+    'phone': phone,
+    'driverBackground': driverBackground,
+    'simType': simType,
+    'carInfo': carInfo,
+    'area': area,
+    'instructorCode': instructorCode,
+    'ktpUploaded': ktpUploaded,
+    'simUploaded': simUploaded,
+    'stnkUploaded': stnkUploaded,
+    'dualBrakeChecked': dualBrakeChecked,
+    'safetyTrainingPassed': safetyTrainingPassed,
+    'status': status,
+    'updatedAt': updatedAt,
+  };
 
   static PendingMitra fromJson(Map<String, dynamic> json) {
     return PendingMitra(
       id: json['id']?.toString() ?? '',
       name: json['name']?.toString() ?? 'Mitra',
       phone: json['phone']?.toString() ?? '-',
-      driverBackground: json['driverBackground']?.toString() ?? 'Instruktur LPK',
+      driverBackground:
+          json['driverBackground']?.toString() ?? 'Instruktur LPK',
       simType: json['simType']?.toString() ?? 'SIM A Aktif',
       carInfo: json['carInfo']?.toString() ?? '-',
       area: json['area']?.toString() ?? 'Purwokerto Utara',
@@ -723,22 +875,22 @@ class SimExamCertificate {
   });
 
   Map<String, dynamic> toJson(int updatedAt) => {
-        'id': id,
-        'certificateNumber': certificateNumber,
-        'simPackageId': simPackageId,
-        'simName': simName,
-        'participantName': participantName,
-        'nik': nik,
-        'phone': phone,
-        'address': address,
-        'score': score,
-        'correctAnswers': correctAnswers,
-        'totalQuestions': totalQuestions,
-        'pricePaid': pricePaid,
-        'paymentMethod': paymentMethod,
-        'issuedDateLabel': issuedDateLabel,
-        'updatedAt': updatedAt,
-      };
+    'id': id,
+    'certificateNumber': certificateNumber,
+    'simPackageId': simPackageId,
+    'simName': simName,
+    'participantName': participantName,
+    'nik': nik,
+    'phone': phone,
+    'address': address,
+    'score': score,
+    'correctAnswers': correctAnswers,
+    'totalQuestions': totalQuestions,
+    'pricePaid': pricePaid,
+    'paymentMethod': paymentMethod,
+    'issuedDateLabel': issuedDateLabel,
+    'updatedAt': updatedAt,
+  };
 
   static SimExamCertificate fromJson(Map<String, dynamic> json) {
     return SimExamCertificate(
@@ -890,6 +1042,7 @@ class AppState extends ChangeNotifier {
   final Map<String, int> _corporateUpdatedAt = {};
   final Map<String, int> _complaintUpdatedAt = {};
   final Map<String, int> _simCertUpdatedAt = {};
+  final Map<String, int> _notificationUpdatedAt = {};
   int _splitUpdatedAt = 0;
   final Set<String> _creditedOrderIds = {};
 
@@ -985,7 +1138,8 @@ class AppState extends ChangeNotifier {
       category: PackageCategory.manual,
       transmissionTag: 'Manual (MT)',
       durationLabel: '4x Latihan',
-      cardSummary: 'Olah kopling, perpindahan gigi halus, dan kendali setir yang aman.',
+      cardSummary:
+          'Olah kopling, perpindahan gigi halus, dan kendali setir yang aman.',
       description:
           'Program dasar bagi pemula untuk melancarkan olah kopling, perpindahan persneling halus, keseimbangan gas-rem, serta kontrol kemudi di jalan beraspal dengan pendampingan instruktur berstandar LPK.',
       sessions: 4,
@@ -1002,7 +1156,8 @@ class AppState extends ChangeNotifier {
       category: PackageCategory.manual,
       transmissionTag: 'Manual (MT)',
       durationLabel: '6x Latihan',
-      cardSummary: 'Refleks harian di tanjakan, putar balik, dan arus lalu lintas kota.',
+      cardSummary:
+          'Refleks harian di tanjakan, putar balik, dan arus lalu lintas kota.',
       description:
           'Kurikulum menengah untuk membentuk refleks berkendara harian di jalan raya: teknik stop-and-go di tanjakan, putar balik aman, parkir seri-serong, dan adaptasi kepadatan lalu lintas kota.',
       sessions: 6,
@@ -1020,7 +1175,8 @@ class AppState extends ChangeNotifier {
       category: PackageCategory.manual,
       transmissionTag: 'Manual (MT)',
       durationLabel: '10x Latihan',
-      cardSummary: 'Defensive driving, parkir paralel sempit, dan rute antarkota.',
+      cardSummary:
+          'Defensive driving, parkir paralel sempit, dan rute antarkota.',
       description:
           'Pemantapan teknik defensive driving, parkir paralel ruang sempit, pengendalian kecepatan di jalur cepat/tol, serta efisiensi berkendara jarak jauh lengkap dengan E-Sertifikat Kompetensi LPK.',
       sessions: 10,
@@ -1037,7 +1193,8 @@ class AppState extends ChangeNotifier {
       category: PackageCategory.manual,
       transmissionTag: 'Manual (MT)',
       durationLabel: '20x Latihan',
-      cardSummary: 'Kurikulum intensif sampai mandiri penuh di segala kondisi jalan.',
+      cardSummary:
+          'Kurikulum intensif sampai mandiri penuh di segala kondisi jalan.',
       description:
           'Pembinaan intensif dari nol hingga mahir mandiri penuh: simulasi berkendara malam hari, kondisi hujan, manajemen titik buta tinggi, rute ekstrem, dan standar kelayakan driver profesional.',
       sessions: 20,
@@ -1056,7 +1213,8 @@ class AppState extends ChangeNotifier {
       category: PackageCategory.matic,
       transmissionTag: 'Matic (AT)',
       durationLabel: '4x Latihan',
-      cardSummary: 'Adaptasi tuas otomatis D-R-N-L dan pengereman halus di kemacetan.',
+      cardSummary:
+          'Adaptasi tuas otomatis D-R-N-L dan pengereman halus di kemacetan.',
       description:
           'Program awal mengenal karakter transmisi otomatis AT/CVT, koordinasi pedal kanan yang presisi, penggunaan tuas D-R-N-L, serta teknik pengereman lembut agar nyaman di kemacetan.',
       sessions: 4,
@@ -1073,7 +1231,8 @@ class AppState extends ChangeNotifier {
       category: PackageCategory.matic,
       transmissionTag: 'Matic (AT)',
       durationLabel: '6x Latihan',
-      cardSummary: 'Mobilitas harian matic, kontrol tanjakan mode L/S, dan salip aman.',
+      cardSummary:
+          'Mobilitas harian matic, kontrol tanjakan mode L/S, dan salip aman.',
       description:
           'Pelatihan matic untuk mobilitas kerja maupun keluarga: menjaga jarak aman di arus padat, manuver mendahului, kontrol tanjakan curam mode L/S tanpa selip, serta parkir spion dan kamera mundur.',
       sessions: 6,
@@ -1091,7 +1250,8 @@ class AppState extends ChangeNotifier {
       category: PackageCategory.matic,
       transmissionTag: 'Matic (AT)',
       durationLabel: '10x Latihan',
-      cardSummary: 'Penguasaan matic penuh untuk rute kota, paralel, dan jalur cepat.',
+      cardSummary:
+          'Penguasaan matic penuh untuk rute kota, paralel, dan jalur cepat.',
       description:
           'Penguasaan kendaraan matic untuk perjalanan dalam dan luar kota: teknik parkir paralel di area terbatas, membaca blind spot lalu lintas padat, etika jalan raya, hingga rute kecepatan tinggi.',
       sessions: 10,
@@ -1108,7 +1268,8 @@ class AppState extends ChangeNotifier {
       category: PackageCategory.matic,
       transmissionTag: 'Matic (AT)',
       durationLabel: '20x Latihan',
-      cardSummary: 'Pembinaan matic menyeluruh hingga siap berkendara profesional.',
+      cardSummary:
+          'Pembinaan matic menyeluruh hingga siap berkendara profesional.',
       description:
           'Program komprehensif transmisi matic dari pemula hingga siap mandiri dalam segala cuaca, berkendara malam hari, jalan lingkungan sempit, serta standar kerja driver eksekutif maupun keluarga.',
       sessions: 20,
@@ -1127,7 +1288,8 @@ class AppState extends ChangeNotifier {
       category: PackageCategory.combo,
       transmissionTag: '10x Manual + 5x Matic',
       durationLabel: '10x Manual + 5x Matic',
-      cardSummary: 'Kuasai 10x transmisi Manual lebih dulu, lalu adaptasi 5x Matic.',
+      cardSummary:
+          'Kuasai 10x transmisi Manual lebih dulu, lalu adaptasi 5x Matic.',
       description:
           'Kombinasi terstruktur menguasai mekanik kopling manual sebanyak 10 sesi terlebih dahulu lalu bertransisi ke 5 sesi transmisi matic sehingga mahir membawa dua tipe kendaraan sekaligus.',
       sessions: 15,
@@ -1292,7 +1454,8 @@ class AppState extends ChangeNotifier {
   List<DrivingPackage> packagesByCategory(PackageCategory category) =>
       packages.where((p) => p.category == category).toList();
 
-  List<DrivingPackage> get simPackages => packagesByCategory(PackageCategory.sim);
+  List<DrivingPackage> get simPackages =>
+      packagesByCategory(PackageCategory.sim);
 
   final List<BookingOrder> orders = [];
 
@@ -1335,12 +1498,136 @@ class AppState extends ChangeNotifier {
   final List<WalletTransaction> walletTransactions = [];
   final List<CorporateTrainingRequest> corporateRequests = [];
   final List<ComplaintReport> complaints = [];
+  final List<MitraNotification> notifications = [
+    MitraNotification(
+      id: 'NTF-INIT-1',
+      title: 'Standar Pencairan & Keamanan LPK Aktif',
+      message:
+          'Dana kursus akan otomatis cair ke Dompet Mitra setelah laporan hasil pelatihan dikonfirmasi Admin LPK & rating siswa dinyatakan baik.',
+      createdAt: DateTime.now(),
+      isRead: false,
+      severity: NotificationSeverity.info,
+      category: 'Sistem',
+      audiences: const ['mitra'],
+    ),
+    MitraNotification(
+      id: 'NTF-INIT-SISWA-1',
+      title: 'Selamat Datang di CIJ Driving',
+      message:
+          'Order kursus, pantauan instruktur OTW real-time, rapor per pertemuan, dan e-sertifikat resmi LPK terhubung langsung di sini.',
+      createdAt: DateTime.now(),
+      isRead: false,
+      severity: NotificationSeverity.info,
+      category: 'Sistem',
+      audiences: const ['siswa'],
+    ),
+    MitraNotification(
+      id: 'NTF-INIT-ADMIN-1',
+      title: 'Pusat Kendali & Audit LPK Aktif',
+      message:
+          'Order siswa baru, verifikasi KYC mitra, evaluasi pertemuan, rating/sanksi, dan pencairan dana tersinkron otomatis antar aplikasi.',
+      createdAt: DateTime.now(),
+      isRead: false,
+      severity: NotificationSeverity.info,
+      category: 'Sistem',
+      audiences: const ['admin', 'master'],
+    ),
+  ];
+
+  List<MitraNotification> notificationsForRole(UserRole role) =>
+      notifications.where((n) => n.matchesRole(role)).toList();
+
+  List<MitraNotification> get currentNotifications =>
+      notificationsForRole(currentRole);
+
+  int unreadCountForRole(UserRole role) =>
+      notifications.where((n) => n.matchesRole(role) && !n.isRead).length;
+
+  int get unreadNotificationCount => unreadCountForRole(currentRole);
+
+  void addAppNotification({
+    required String title,
+    required String message,
+    NotificationSeverity severity = NotificationSeverity.info,
+    String category = 'Sistem',
+    List<String> audiences = const ['all'],
+    String? customId,
+  }) {
+    final id = customId ?? 'NTF-${_nextTs()}-${notifications.length}';
+    if (notifications.any((n) => n.id == id)) return;
+    notifications.insert(
+      0,
+      MitraNotification(
+        id: id,
+        title: title,
+        message: message,
+        createdAt: DateTime.now(),
+        isRead: false,
+        severity: severity,
+        category: category,
+        audiences: audiences,
+      ),
+    );
+    _notificationUpdatedAt[id] = _nextTs();
+  }
+
+  void addMitraNotification({
+    required String title,
+    required String message,
+    NotificationSeverity severity = NotificationSeverity.info,
+    String category = 'Sistem',
+    String? customId,
+  }) {
+    addAppNotification(
+      customId: customId,
+      title: title,
+      message: message,
+      severity: severity,
+      category: category,
+      audiences: const ['mitra'],
+    );
+  }
+
+  void markNotificationRead(String id) {
+    final idx = notifications.indexWhere((n) => n.id == id);
+    if (idx == -1) return;
+    notifications[idx] = notifications[idx].copyWith(isRead: true);
+    notifyListeners();
+  }
+
+  void markAllNotificationsRead() {
+    bool changed = false;
+    for (var i = 0; i < notifications.length; i++) {
+      if (notifications[i].matchesRole(currentRole) &&
+          !notifications[i].isRead) {
+        notifications[i] = notifications[i].copyWith(isRead: true);
+        changed = true;
+      }
+    }
+    if (changed) notifyListeners();
+  }
 
   final List<ServiceAreaConfig> serviceAreas = [
-    const ServiceAreaConfig(name: 'Purwokerto Utara', activeDrivers: 0, active: true),
-    const ServiceAreaConfig(name: 'Purwokerto Timur', activeDrivers: 0, active: true),
-    const ServiceAreaConfig(name: 'Purwokerto Selatan', activeDrivers: 0, active: true),
-    const ServiceAreaConfig(name: 'Purwokerto Barat', activeDrivers: 0, active: true),
+    const ServiceAreaConfig(
+      name: 'Purwokerto Utara',
+      activeDrivers: 0,
+      active: true,
+    ),
+    const ServiceAreaConfig(
+      name: 'Purwokerto Timur',
+      activeDrivers: 0,
+      active: true,
+    ),
+    const ServiceAreaConfig(
+      name: 'Purwokerto Selatan',
+      activeDrivers: 0,
+      active: true,
+    ),
+    const ServiceAreaConfig(
+      name: 'Purwokerto Barat',
+      activeDrivers: 0,
+      active: true,
+    ),
     const ServiceAreaConfig(name: 'Sokaraja', activeDrivers: 0, active: true),
     const ServiceAreaConfig(name: 'Baturraden', activeDrivers: 0, active: true),
   ];
@@ -1482,7 +1769,8 @@ class AppState extends ChangeNotifier {
       mitraIsOnline = false;
       for (int i = 0; i < instructors.length; i++) {
         final inst = instructors[i];
-        if (userName.isNotEmpty && inst.name.toLowerCase() == userName.toLowerCase()) {
+        if (userName.isNotEmpty &&
+            inst.name.toLowerCase() == userName.toLowerCase()) {
           instructors[i] = inst.copyWith(isOnline: false);
           _instructorUpdatedAt[inst.id] = _nextTs();
         }
@@ -1507,25 +1795,76 @@ class AppState extends ChangeNotifier {
     _notifyChanged();
   }
 
-  /// Dana pembayaran siswa yang masih ditahan (escrow) hingga kursus/order selesai.
+  /// Dana pembayaran siswa yang masih ditahan (escrow), baik kursus berjalan,
+  /// menunggu konfirmasi Admin LPK, maupun tertahan karena sanksi.
   int get mitraEscrowBalance => orders
-      .where((o) => o.stage != TripStage.completed && o.stage != TripStage.rejected)
+      .where(
+        (o) =>
+            o.stage != TripStage.rejected &&
+            o.payoutStatus != PayoutReviewStatus.released,
+      )
       .fold<int>(0, (sum, o) => sum + o.mitraEarning);
 
-  bool get hasOngoingCourse => orders.any(
-        (o) => o.stage != TripStage.completed && o.stage != TripStage.rejected,
-      );
+  int get mitraAwaitingLpkBalance => orders
+      .where(
+        (o) =>
+            o.stage == TripStage.completed &&
+            o.payoutStatus == PayoutReviewStatus.awaitingLpk,
+      )
+      .fold<int>(0, (sum, o) => sum + o.mitraEarning);
 
-  /// Saldo baru bisa dicairkan ke rekening bank setelah kursus mengemudi selesai
-  /// dan saldo mitra siap cair minimal Rp 50.000 (mencakup 1 sesi Trial/Basic/Regular).
-  bool get canWithdrawMitraWallet => mitraWalletBalance >= 50000;
+  int get mitraHeldSanctionBalance => orders
+      .where((o) => o.payoutStatus == PayoutReviewStatus.heldSanction)
+      .fold<int>(0, (sum, o) => sum + o.mitraEarning);
+
+  String? get activeMitraSanctionNote {
+    final inst = currentMitraInstructor;
+    if (inst != null && (inst.isSanctioned || inst.sanctionNote.isNotEmpty)) {
+      return inst.sanctionNote.isNotEmpty
+          ? inst.sanctionNote
+          : 'Akun dalam peninjauan sanksi oleh Admin LPK.';
+    }
+    final held = orders.where(
+      (o) => o.payoutStatus == PayoutReviewStatus.heldSanction,
+    );
+    if (held.isNotEmpty) {
+      final first = held.first;
+      return first.sanctionTitle.isNotEmpty
+          ? first.sanctionTitle
+          : 'Dana ditahan menunggu investigasi rating/etika.';
+    }
+    return null;
+  }
+
+  bool get hasOngoingCourse => orders.any(
+    (o) => o.stage != TripStage.completed && o.stage != TripStage.rejected,
+  );
+
+  /// Saldo baru bisa dicairkan ke rekening bank setelah laporan dikonfirmasi LPK
+  /// dan saldo mitra siap cair minimal Rp 50.000.
+  bool get canWithdrawMitraWallet =>
+      mitraWalletBalance >= 50000 &&
+      !(currentMitraInstructor?.isSanctioned ?? false);
 
   void toggleMitraOnline(bool val) {
+    if (val && (currentMitraInstructor?.isSanctioned ?? false)) {
+      mitraIsOnline = false;
+      addMitraNotification(
+        title: 'Radar Diblokir Karena Sanksi',
+        message:
+            'Akun sedang menjalani sanksi LPK: ${currentMitraInstructor?.sanctionNote ?? 'Evaluasi etika & rating'}.',
+        severity: NotificationSeverity.danger,
+        category: 'Sanksi',
+      );
+      _notifyChanged();
+      return;
+    }
     mitraIsOnline = val;
     bool updatedAny = false;
     for (int i = 0; i < instructors.length; i++) {
       final inst = instructors[i];
-      if (userName.isNotEmpty && inst.name.toLowerCase() == userName.toLowerCase()) {
+      if (userName.isNotEmpty &&
+          inst.name.toLowerCase() == userName.toLowerCase()) {
         instructors[i] = inst.copyWith(isOnline: val);
         _instructorUpdatedAt[inst.id] = _nextTs();
         updatedAny = true;
@@ -1608,9 +1947,9 @@ class AppState extends ChangeNotifier {
       packageName: serviceCategory == ServiceCategory.certificationTest
           ? package.name
           : (package.category == PackageCategory.manual ||
-                  package.category == PackageCategory.matic)
-              ? '${package.name} (${package.category.shortLabel})'
-              : package.name,
+                package.category == PackageCategory.matic)
+          ? '${package.name} (${package.category.shortLabel})'
+          : package.name,
       date: effectiveSessions.first.date,
       timeSlot: effectiveSessions.first.timeSlot,
       totalPrice: finalPrice,
@@ -1629,6 +1968,32 @@ class AppState extends ChangeNotifier {
       rescheduleCount: 0,
     );
     orders.insert(0, newOrder);
+    addMitraNotification(
+      customId: 'NTF-ORD-${newOrder.id}',
+      title: 'Order Baru dari ${newOrder.studentName}',
+      message:
+          '${newOrder.packageName} • ${newOrder.pickupAddress} (+Rp ${newOrder.mitraEarning})',
+      severity: NotificationSeverity.info,
+      category: 'Order',
+    );
+    addAppNotification(
+      customId: 'NTF-SISWA-ORD-${newOrder.id}',
+      title: 'Pesanan Terkirim ke ${instructor.name}',
+      message:
+          '${newOrder.packageName} • Menunggu konfirmasi mitra (${newOrder.timeSlot}).',
+      severity: NotificationSeverity.info,
+      category: 'Order',
+      audiences: const ['siswa'],
+    );
+    addAppNotification(
+      customId: 'NTF-ADMIN-ORD-${newOrder.id}',
+      title: 'Order Baru: ${newOrder.studentName}',
+      message:
+          '${newOrder.packageName} bersama ${instructor.name} (Rp ${newOrder.totalPrice}).',
+      severity: NotificationSeverity.info,
+      category: 'Order',
+      audiences: const ['admin', 'master'],
+    );
     _orderUpdatedAt[newOrder.id] = _nextTs();
     _notifyChanged(sync: true);
   }
@@ -1667,7 +2032,8 @@ class AppState extends ChangeNotifier {
     for (var i = 0; i < sessions.length; i++) {
       if (i == sessionIndex) continue;
       final s = sessions[i];
-      final sameDay = s.date.year == newDate.year &&
+      final sameDay =
+          s.date.year == newDate.year &&
           s.date.month == newDate.month &&
           s.date.day == newDate.day;
       if (sameDay) {
@@ -1753,6 +2119,24 @@ class AppState extends ChangeNotifier {
     );
     simCertificates.insert(0, cert);
     _simCertUpdatedAt[cert.id] = _nextTs();
+    addAppNotification(
+      customId: 'NTF-SISWA-SIM-${cert.id}',
+      title: 'E-Sertifikat ${simPackage.name} Terbit!',
+      message:
+          'Nomor ${cert.certificateNumber} (Skor $score%) siap digunakan ke Satpas SIM.',
+      severity: NotificationSeverity.success,
+      category: 'Rapor',
+      audiences: const ['siswa'],
+    );
+    addAppNotification(
+      customId: 'NTF-ADMIN-SIM-${cert.id}',
+      title: 'Peserta Lulus Ujian SIM: ${cert.participantName}',
+      message:
+          '${simPackage.name} • Skor $score% • Sertifikat ${cert.certificateNumber}.',
+      severity: NotificationSeverity.success,
+      category: 'Audit',
+      audiences: const ['admin', 'master'],
+    );
     _notifyChanged(sync: true);
     return cert;
   }
@@ -1809,13 +2193,86 @@ class AppState extends ChangeNotifier {
       driverLat: nextDriverLat,
       driverLng: nextDriverLng,
       trackingNote: nextTrackingNote,
+      payoutStatus: newStage == TripStage.completed
+          ? PayoutReviewStatus.awaitingLpk
+          : order.payoutStatus,
+      lpkReviewNote: newStage == TripStage.completed
+          ? 'Menunggu konfirmasi laporan hasil pelatihan dari Admin LPK'
+          : order.lpkReviewNote,
     );
     _orderUpdatedAt[order.id] = _nextTs();
 
-    // Dana order hanya cair ke saldo mitra setelah sesi selesai.
-    if (newStage == TripStage.completed && !_creditedOrderIds.contains(order.id)) {
-      _creditedOrderIds.add(order.id);
-      mitraWalletBalance += order.mitraEarning;
+    switch (newStage) {
+      case TripStage.accepted:
+        addAppNotification(
+          customId: 'NTF-SISWA-ACC-${order.id}',
+          title: 'Order Diterima ${order.instructorName}!',
+          message:
+              '${order.packageName} siap dijalankan (${order.carInfo}). Tunggu instruktur bersiap berangkat.',
+          severity: NotificationSeverity.success,
+          category: 'Order',
+          audiences: const ['siswa'],
+        );
+        break;
+      case TripStage.onTheWay:
+        addAppNotification(
+          customId: 'NTF-SISWA-OTW-${order.id}',
+          title: 'Mitra Sedang OTW Menjemput!',
+          message:
+              '${order.instructorName} sedang menuju ${order.pickupAddress}. Pantau live map & Street View di tab Jadwal.',
+          severity: NotificationSeverity.info,
+          category: 'Order',
+          audiences: const ['siswa'],
+        );
+        break;
+      case TripStage.arrived:
+        addAppNotification(
+          customId: 'NTF-SISWA-ARR-${order.id}',
+          title: 'Instruktur Tiba di Titik Jemput!',
+          message:
+              '${order.instructorName} (${order.carInfo}) sudah sampai di lokasi Anda.',
+          severity: NotificationSeverity.success,
+          category: 'Order',
+          audiences: const ['siswa'],
+        );
+        break;
+      case TripStage.training:
+        addAppNotification(
+          customId: 'NTF-SISWA-TRN-${order.id}',
+          title: 'Sesi Mengemudi Dimulai',
+          message:
+              'Pelatihan ${order.packageName} bersama ${order.instructorName} sedang berlangsung.',
+          severity: NotificationSeverity.info,
+          category: 'Order',
+          audiences: const ['siswa'],
+        );
+        break;
+      case TripStage.rejected:
+        addAppNotification(
+          customId: 'NTF-SISWA-REJ-${order.id}',
+          title: 'Order Dialihkan ke Mitra Lain',
+          message:
+              'Instruktur ${order.instructorName} berhalangan. Sistem mencarikan instruktur terdekat lainnya.',
+          severity: NotificationSeverity.warning,
+          category: 'Order',
+          audiences: const ['siswa'],
+        );
+        addAppNotification(
+          customId: 'NTF-ADMIN-REJ-${order.id}',
+          title: 'Order ${order.id} Ditolak Mitra',
+          message:
+              '${order.instructorName} menolak pesanan dari ${order.studentName}.',
+          severity: NotificationSeverity.warning,
+          category: 'Audit',
+          audiences: const ['admin', 'master'],
+        );
+        break;
+      case TripStage.completed:
+      case TripStage.pending:
+        break;
+    }
+
+    if (newStage == TripStage.completed) {
       mitraMonthlySessions += order.totalSessions;
       final instIdx = instructors.indexWhere((i) => i.id == order.instructorId);
       if (instIdx != -1) {
@@ -1825,18 +2282,147 @@ class AppState extends ChangeNotifier {
         );
         _instructorUpdatedAt[inst.id] = _nextTs();
       }
-      walletTransactions.insert(
-        0,
-        WalletTransaction(
-          id: 'TRX-${walletTransactions.length + 10}',
-          title: '${order.serviceCategory == ServiceCategory.certificationTest ? 'Uji Sertifikat' : 'Kursus'} Selesai - ${order.studentName}',
-          subtitle: 'Bagi hasil $mitraSplitPercent% (${order.packageName})',
-          amount: order.mitraEarning,
-          isCredit: true,
-          dateLabel: 'Baru saja',
-        ),
+      addMitraNotification(
+        customId: 'NTF-AWAIT-${order.id}',
+        title: 'Sesi Selesai - Menunggu Verifikasi LPK',
+        message:
+            'Laporan pelatihan ${order.studentName} (${order.packageName}) dikirim ke Admin LPK. Dana Rp ${order.mitraEarning} akan cair setelah LPK mengonfirmasi hasil pelatihan beres.',
+        severity: NotificationSeverity.info,
+        category: 'Keuangan',
+      );
+      addAppNotification(
+        customId: 'NTF-SISWA-DONE-${order.id}',
+        title: 'Sesi Selesai! Beri Rating Instruktur',
+        message:
+            'Pelatihan ${order.packageName} selesai. Beri rating untuk ${order.instructorName} dan pantau nilai rapor Anda.',
+        severity: NotificationSeverity.success,
+        category: 'Penilaian',
+        audiences: const ['siswa'],
+      );
+      addAppNotification(
+        customId: 'NTF-ADMIN-DONE-${order.id}',
+        title: 'Laporan Sesi Masuk: ${order.studentName}',
+        message:
+            'Pelatihan bersama ${order.instructorName} selesai. Verifikasi hasil di tab Audit/Mitra untuk pencairan Rp ${order.mitraEarning}.',
+        severity: NotificationSeverity.info,
+        category: 'Keuangan',
+        audiences: const ['admin', 'master'],
       );
     }
+    _notifyChanged(sync: true);
+  }
+
+  void _creditReleasedOrderIfNeeded(BookingOrder order) {
+    if (order.payoutStatus != PayoutReviewStatus.released) return;
+    if (_creditedOrderIds.contains(order.id)) return;
+    _creditedOrderIds.add(order.id);
+    mitraWalletBalance += order.mitraEarning;
+    walletTransactions.insert(
+      0,
+      WalletTransaction(
+        id: 'TRX-${order.id}',
+        title: 'Dana Cair (Disetujui LPK) - ${order.studentName}',
+        subtitle: 'Bagi hasil $mitraSplitPercent% (${order.packageName})',
+        amount: order.mitraEarning,
+        isCredit: true,
+        dateLabel: 'Baru saja',
+      ),
+    );
+    addMitraNotification(
+      customId: 'NTF-REL-${order.id}',
+      title: 'Dana Pelatihan Dicairkan Admin LPK!',
+      message:
+          'Laporan hasil pelatihan ${order.studentName} disetujui. +Rp ${order.mitraEarning} kini masuk ke Saldo Siap Cair.',
+      severity: NotificationSeverity.success,
+      category: 'Keuangan',
+    );
+  }
+
+  /// Konfirmasi laporan hasil pelatihan oleh Admin LPK -> dana langsung dicairkan ke aplikasi Mitra.
+  void confirmLpkPayout(String orderId, {String note = ''}) {
+    final idx = orders.indexWhere((o) => o.id == orderId);
+    if (idx == -1) return;
+    final order = orders[idx];
+    final updated = order.copyWith(
+      payoutStatus: PayoutReviewStatus.released,
+      lpkReviewNote: note.trim().isNotEmpty
+          ? note.trim()
+          : 'Laporan pelatihan & penilaian siswa terverifikasi aman oleh Admin LPK',
+      sanctionTitle: '',
+    );
+    orders[idx] = updated;
+    _orderUpdatedAt[order.id] = _nextTs();
+    _creditReleasedOrderIfNeeded(updated);
+
+    final instIdx = instructors.indexWhere((i) => i.id == order.instructorId);
+    if (instIdx != -1 && instructors[instIdx].isSanctioned) {
+      instructors[instIdx] = instructors[instIdx].copyWith(
+        isSanctioned: false,
+        sanctionNote: '',
+      );
+      _instructorUpdatedAt[instructors[instIdx].id] = _nextTs();
+    }
+    addAppNotification(
+      customId: 'NTF-SISWA-FIN-${order.id}',
+      title: 'Administrasi Pelatihan Selesai',
+      message:
+          'Admin LPK telah memverifikasi penyelesaian kursus ${order.packageName} Anda bersama ${order.instructorName}.',
+      severity: NotificationSeverity.info,
+      category: 'Order',
+      audiences: const ['siswa'],
+    );
+    _notifyChanged(sync: true);
+  }
+
+  /// Penahanan dana (pending) dan pemberian sanksi jika ditemukan rating/etika buruk atau pelecehan.
+  void sanctionLpkOrder({
+    required String orderId,
+    required String sanctionReason,
+    required String sanctionAction,
+    bool suspendInstructor = true,
+  }) {
+    final idx = orders.indexWhere((o) => o.id == orderId);
+    if (idx == -1) return;
+    final order = orders[idx];
+    orders[idx] = order.copyWith(
+      payoutStatus: PayoutReviewStatus.heldSanction,
+      lpkReviewNote: sanctionReason.trim(),
+      sanctionTitle: sanctionAction.trim(),
+    );
+    _orderUpdatedAt[order.id] = _nextTs();
+
+    final instIdx = instructors.indexWhere((i) => i.id == order.instructorId);
+    if (instIdx != -1) {
+      final inst = instructors[instIdx];
+      instructors[instIdx] = inst.copyWith(
+        isSanctioned: true,
+        sanctionNote: sanctionAction.trim(),
+        isOnline: suspendInstructor ? false : inst.isOnline,
+      );
+      _instructorUpdatedAt[inst.id] = _nextTs();
+    }
+    if (suspendInstructor &&
+        userName.isNotEmpty &&
+        order.instructorName.toLowerCase() == userName.toLowerCase()) {
+      mitraIsOnline = false;
+    }
+
+    addMitraNotification(
+      customId: 'NTF-SANC-${order.id}',
+      title: 'Pencairan Ditahan & Sanksi Diterbitkan',
+      message: '$sanctionAction — $sanctionReason',
+      severity: NotificationSeverity.danger,
+      category: 'Sanksi',
+    );
+    addAppNotification(
+      customId: 'NTF-SISWA-SANCFIN-${order.id}',
+      title: 'Sanksi Resmi LPK Diterbitkan',
+      message:
+          'Tindak lanjut laporan terhadap ${order.instructorName}: $sanctionAction.',
+      severity: NotificationSeverity.warning,
+      category: 'Keamanan',
+      audiences: const ['siswa'],
+    );
     _notifyChanged(sync: true);
   }
 
@@ -1869,12 +2455,32 @@ class AppState extends ChangeNotifier {
       final cleanNotes = notes.trim();
       final cleanMaterial = material.trim();
       modules[idx] = modules[idx].copyWith(
-        subtitle: cleanMaterial.isNotEmpty ? cleanMaterial : modules[idx].subtitle,
+        subtitle: cleanMaterial.isNotEmpty
+            ? cleanMaterial
+            : modules[idx].subtitle,
         completed: true,
         score: score,
         instructorNotes: cleanNotes.isEmpty ? null : cleanNotes,
       );
       _moduleUpdatedAt[moduleId] = _nextTs();
+      final modTitle = modules[idx].title;
+      addAppNotification(
+        customId: 'NTF-SISWA-EVAL-$moduleId-$score',
+        title: 'Nilai Rapor Diperbarui ($score/100)',
+        message:
+            '$modTitle selesai dinilai instruktur${cleanNotes.isNotEmpty ? ': $cleanNotes' : '.'}',
+        severity: NotificationSeverity.success,
+        category: 'Rapor',
+        audiences: const ['siswa'],
+      );
+      addAppNotification(
+        customId: 'NTF-ADMIN-EVAL-$moduleId-$score',
+        title: 'Evaluasi $modTitle Diisi Mitra',
+        message: 'Skor $score/100 tercatat untuk pembaruan rapor siswa.',
+        severity: NotificationSeverity.info,
+        category: 'Audit',
+        audiences: const ['admin', 'master'],
+      );
       _notifyChanged(sync: true);
     }
   }
@@ -1918,6 +2524,21 @@ class AppState extends ChangeNotifier {
     );
     pendingMitras.insert(0, pm);
     _pendingMitraUpdatedAt[pm.id] = _nextTs();
+    addAppNotification(
+      customId: 'NTF-ADMIN-KYC-${pm.id}',
+      title: 'Pengajuan Mitra Baru: $name',
+      message: '$carInfo ($simType • $area) menunggu verifikasi KYC Admin LPK.',
+      severity: NotificationSeverity.info,
+      category: 'Audit',
+      audiences: const ['admin', 'master'],
+    );
+    addMitraNotification(
+      customId: 'NTF-MITRA-KYC-${pm.id}',
+      title: 'Pengajuan Verifikasi Mitra Terkirim',
+      message: 'Dokumen KYC & unit $carInfo sedang ditinjau Admin LPK.',
+      severity: NotificationSeverity.info,
+      category: 'Sistem',
+    );
     _notifyChanged(sync: true);
   }
 
@@ -1943,8 +2564,8 @@ class AppState extends ChangeNotifier {
       final parts = m.carInfo.contains('•')
           ? m.carInfo.split('•')
           : m.carInfo.contains('-')
-              ? m.carInfo.split('-')
-              : [m.carInfo];
+          ? m.carInfo.split('-')
+          : [m.carInfo];
       final carModel = parts.first.trim();
       final plateNumber = parts.length > 1 ? parts.last.trim() : 'R 2026 LP';
 
@@ -1952,7 +2573,12 @@ class AppState extends ChangeNotifier {
         id: m.id,
         instructorCode: assignedCode,
         name: m.name,
-        initial: m.name.trim().split(' ').take(2).map((w) => w[0].toUpperCase()).join(),
+        initial: m.name
+            .trim()
+            .split(' ')
+            .take(2)
+            .map((w) => w[0].toUpperCase())
+            .join(),
         originDriver: 'Instruktur Terverifikasi LPK',
         carModel: carModel,
         plateNumber: plateNumber,
@@ -1972,21 +2598,73 @@ class AppState extends ChangeNotifier {
       instructors.add(inst);
       _instructorUpdatedAt[inst.id] = _nextTs();
     }
+    addMitraNotification(
+      customId: 'NTF-MITRA-APP-${m.id}',
+      title: 'Akun Mitra Disetujui LPK ($assignedCode)!',
+      message:
+          'Selamat! Anda resmi aktif di radar siswa dengan unit ${m.carInfo}.',
+      severity: NotificationSeverity.success,
+      category: 'Sistem',
+    );
+    addAppNotification(
+      customId: 'NTF-SISWA-APP-${m.id}',
+      title: 'Instruktur Baru Terverifikasi: ${m.name}',
+      message:
+          'Instruktur area ${m.area} (${m.carInfo}) kini tersedia untuk dipesan.',
+      severity: NotificationSeverity.info,
+      category: 'Order',
+      audiences: const ['siswa'],
+    );
     _notifyChanged(sync: true);
   }
 
-  /// Memberikan penilaian bintang (1-5) dari siswa kepada instruktur setelah sesi selesai.
+  /// Memberikan penilaian bintang (1-5) serta sikap/keamanan pelatih dari siswa.
+  /// Rating buruk (<= 2 bintang) atau indikasi perilaku kasar/mesum/pelecehan seksual
+  /// otomatis menahan pencairan dana (pending) dan memicu sanksi dari LPK.
   void rateInstructor({
     required String orderId,
     required int stars,
+    String conductLabel = 'Baik & Profesional',
+    String comment = '',
   }) {
     final clampedStars = stars.clamp(1, 5);
     final oIdx = orders.indexWhere((o) => o.id == orderId);
     if (oIdx == -1) return;
     final order = orders[oIdx];
-    if (order.stage != TripStage.completed || order.studentRating != null) return;
+    if (order.stage != TripStage.completed || order.studentRating != null) {
+      return;
+    }
 
-    orders[oIdx] = order.copyWith(studentRating: clampedStars);
+    final isSevereSexual =
+        conductLabel.toLowerCase().contains('mesum') ||
+        conductLabel.toLowerCase().contains('pelecehan');
+    final isBadRatingOrConduct =
+        clampedStars <= 2 ||
+        conductLabel == 'Sikap Buruk / Kasar' ||
+        isSevereSexual;
+
+    final cleanComment = comment.trim();
+    final nextPayoutStatus =
+        isBadRatingOrConduct &&
+            order.payoutStatus != PayoutReviewStatus.released
+        ? PayoutReviewStatus.heldSanction
+        : order.payoutStatus;
+    final nextSanctionTitle = isBadRatingOrConduct
+        ? (isSevereSexual
+              ? 'Dana Ditahan • Skorsing Berat & Audit Pelecehan Seksual'
+              : 'Dana Ditahan (Pending) • Teguran Resmi & Evaluasi Etika LPK')
+        : order.sanctionTitle;
+    final nextReviewNote = isBadRatingOrConduct
+        ? 'Rating siswa $clampedStars★ ($conductLabel)${cleanComment.isNotEmpty ? ': $cleanComment' : ''}'
+        : 'Rating siswa $clampedStars★ ($conductLabel) — Menunggu verifikasi Admin LPK';
+
+    orders[oIdx] = order.copyWith(
+      studentRating: clampedStars,
+      studentConductLabel: conductLabel,
+      payoutStatus: nextPayoutStatus,
+      sanctionTitle: nextSanctionTitle,
+      lpkReviewNote: nextReviewNote,
+    );
     _orderUpdatedAt[order.id] = _nextTs();
 
     final iIdx = instructors.indexWhere((i) => i.id == order.instructorId);
@@ -1994,13 +2672,85 @@ class AppState extends ChangeNotifier {
       final inst = instructors[iIdx];
       final nextReviews = inst.reviews + 1;
       final nextRating = double.parse(
-        (((inst.rating * inst.reviews) + clampedStars) / nextReviews).toStringAsFixed(1),
+        (((inst.rating * inst.reviews) + clampedStars) / nextReviews)
+            .toStringAsFixed(1),
       );
       instructors[iIdx] = inst.copyWith(
         rating: nextRating,
         reviews: nextReviews,
+        isSanctioned: isBadRatingOrConduct ? true : inst.isSanctioned,
+        sanctionNote: isBadRatingOrConduct
+            ? nextSanctionTitle
+            : inst.sanctionNote,
+        isOnline: isSevereSexual ? false : inst.isOnline,
       );
       _instructorUpdatedAt[inst.id] = _nextTs();
+    }
+
+    if (isBadRatingOrConduct) {
+      complaints.insert(
+        0,
+        ComplaintReport(
+          id: 'CMP-${101 + complaints.length}',
+          reporterName: order.studentName,
+          targetName: order.instructorName,
+          category: isSevereSexual
+              ? 'Pelecehan Seksual / Mesum'
+              : 'Sikap Buruk / Rating Rendah',
+          message:
+              '[$clampedStars★ • $conductLabel] ${cleanComment.isNotEmpty ? cleanComment : 'Dilaporkan siswa melalui form rating sesi ${order.id}.'}',
+          dateLabel: 'Baru saja',
+          status: 'open',
+        ),
+      );
+      _complaintUpdatedAt[complaints.first.id] = _nextTs();
+      addMitraNotification(
+        customId: 'NTF-RATE-BAD-${order.id}',
+        title: isSevereSexual
+            ? 'Sanksi Berat: Laporan Pelecehan Siswa'
+            : 'Dana Pending: Rating Buruk Siswa',
+        message: nextSanctionTitle,
+        severity: NotificationSeverity.danger,
+        category: 'Sanksi',
+      );
+      addAppNotification(
+        customId: 'NTF-ADMIN-SANC-${order.id}',
+        title: isSevereSexual
+            ? 'DARURAT: Laporan Pelecehan (${order.instructorName})'
+            : 'Peringatan Rating Buruk (${order.instructorName})',
+        message:
+            'Dana order ${order.id} otomatis ditahan. Segera audit di tab Audit/Mitra.',
+        severity: NotificationSeverity.danger,
+        category: 'Sanksi',
+        audiences: const ['admin', 'master'],
+      );
+      addAppNotification(
+        customId: 'NTF-SISWA-SANC-${order.id}',
+        title: 'Laporan Keamanan Diterima LPK',
+        message:
+            'Terima kasih. Dana ${order.instructorName} otomatis ditahan dan akun diaudit tim LPK.',
+        severity: NotificationSeverity.warning,
+        category: 'Keamanan',
+        audiences: const ['siswa'],
+      );
+    } else {
+      addMitraNotification(
+        customId: 'NTF-RATE-OK-${order.id}',
+        title: 'Rating $clampedStars★ Diterima dari ${order.studentName}',
+        message:
+            'Siswa menilai sikap: $conductLabel. Menunggu pencairan final Admin LPK.',
+        severity: NotificationSeverity.success,
+        category: 'Penilaian',
+      );
+      addAppNotification(
+        customId: 'NTF-ADMIN-RATE-${order.id}',
+        title: 'Rating $clampedStars★ untuk ${order.instructorName}',
+        message:
+            'Penilaian dari ${order.studentName}: $conductLabel. Siap konfirmasi pencairan dana.',
+        severity: NotificationSeverity.success,
+        category: 'Penilaian',
+        audiences: const ['admin', 'master'],
+      );
     }
     _notifyChanged(sync: true);
   }
@@ -2082,7 +2832,9 @@ class AppState extends ChangeNotifier {
   }
 
   void toggleServiceArea(int index) {
-    serviceAreas[index] = serviceAreas[index].copyWith(active: !serviceAreas[index].active);
+    serviceAreas[index] = serviceAreas[index].copyWith(
+      active: !serviceAreas[index].active,
+    );
     _notifyChanged();
   }
 
@@ -2132,42 +2884,55 @@ class AppState extends ChangeNotifier {
           .map((o) => o.toJson(_orderUpdatedAt[o.id] ?? 1))
           .toList(),
       'modules': modules
-          .where((m) => m.completed || m.score != null || m.subtitle.trim().isNotEmpty)
-          .map((m) => {
-                'id': m.id,
-                'subtitle': m.subtitle,
-                'completed': m.completed,
-                'score': m.score,
-                'instructorNotes': m.instructorNotes,
-                'updatedAt': _moduleUpdatedAt[m.id] ?? 1,
-              })
+          .where(
+            (m) =>
+                m.completed || m.score != null || m.subtitle.trim().isNotEmpty,
+          )
+          .map(
+            (m) => {
+              'id': m.id,
+              'subtitle': m.subtitle,
+              'completed': m.completed,
+              'score': m.score,
+              'instructorNotes': m.instructorNotes,
+              'updatedAt': _moduleUpdatedAt[m.id] ?? 1,
+            },
+          )
           .toList(),
       'corporateRequests': corporateRequests
-          .map((c) => {
-                'id': c.id,
-                'companyName': c.companyName,
-                'contactPhone': c.contactPhone,
-                'driverCount': c.driverCount,
-                'programName': c.programName,
-                'dateLabel': c.dateLabel,
-                'status': c.status,
-                'updatedAt': _corporateUpdatedAt[c.id] ?? 1,
-              })
+          .map(
+            (c) => {
+              'id': c.id,
+              'companyName': c.companyName,
+              'contactPhone': c.contactPhone,
+              'driverCount': c.driverCount,
+              'programName': c.programName,
+              'dateLabel': c.dateLabel,
+              'status': c.status,
+              'updatedAt': _corporateUpdatedAt[c.id] ?? 1,
+            },
+          )
           .toList(),
       'complaints': complaints
-          .map((c) => {
-                'id': c.id,
-                'reporterName': c.reporterName,
-                'targetName': c.targetName,
-                'category': c.category,
-                'message': c.message,
-                'dateLabel': c.dateLabel,
-                'status': c.status,
-                'updatedAt': _complaintUpdatedAt[c.id] ?? 1,
-              })
+          .map(
+            (c) => {
+              'id': c.id,
+              'reporterName': c.reporterName,
+              'targetName': c.targetName,
+              'category': c.category,
+              'message': c.message,
+              'dateLabel': c.dateLabel,
+              'status': c.status,
+              'updatedAt': _complaintUpdatedAt[c.id] ?? 1,
+            },
+          )
           .toList(),
       'simCertificates': simCertificates
           .map((c) => c.toJson(_simCertUpdatedAt[c.id] ?? 1))
+          .toList(),
+      'notifications': notifications
+          .where((n) => _notificationUpdatedAt.containsKey(n.id))
+          .map((n) => n.toJson(_notificationUpdatedAt[n.id] ?? 1))
           .toList(),
       'splitConfig': {
         'mitra': mitraSplitPercent,
@@ -2224,9 +2989,11 @@ class AppState extends ChangeNotifier {
         final localTs = _pendingMitraUpdatedAt[id] ?? 0;
         final remote = PendingMitra.fromJson(map);
         final idx = pendingMitras.indexWhere((m) => m.id == id);
-        final shouldTake = idx == -1 ||
+        final shouldTake =
+            idx == -1 ||
             ts > localTs ||
-            (remote.status == 'approved' && pendingMitras[idx].status != 'approved');
+            (remote.status == 'approved' &&
+                pendingMitras[idx].status != 'approved');
         if (shouldTake) {
           if (idx == -1) {
             pendingMitras.insert(0, remote);
@@ -2250,14 +3017,38 @@ class AppState extends ChangeNotifier {
         final localTs = _orderUpdatedAt[id] ?? 0;
         final remote = BookingOrder.fromJson(map);
         final idx = orders.indexWhere((o) => o.id == id);
-        final shouldTake = idx == -1 ||
+        final shouldTake =
+            idx == -1 ||
             ts > localTs ||
-            (remote.stage.index > orders[idx].stage.index && orders[idx].stage != TripStage.rejected);
+            (remote.stage.index > orders[idx].stage.index &&
+                orders[idx].stage != TripStage.rejected);
         if (shouldTake) {
           if (idx == -1) {
             orders.insert(0, remote);
+            if (remote.stage == TripStage.pending) {
+              addMitraNotification(
+                customId: 'NTF-ORD-${remote.id}',
+                title: 'Order Baru dari ${remote.studentName}',
+                message:
+                    '${remote.packageName} • ${remote.pickupAddress} (+Rp ${remote.mitraEarning})',
+                severity: NotificationSeverity.info,
+                category: 'Order',
+              );
+            }
           } else {
             orders[idx] = remote;
+          }
+          if (remote.payoutStatus == PayoutReviewStatus.released) {
+            _creditReleasedOrderIfNeeded(remote);
+          } else if (remote.payoutStatus == PayoutReviewStatus.heldSanction) {
+            addMitraNotification(
+              customId: 'NTF-SANC-${remote.id}',
+              title: 'Dana Ditahan & Sanksi Aktif',
+              message:
+                  '${remote.sanctionTitle.isNotEmpty ? remote.sanctionTitle : 'Dana pending review'} — ${remote.lpkReviewNote}',
+              severity: NotificationSeverity.danger,
+              category: 'Sanksi',
+            );
           }
           _orderUpdatedAt[id] = max(ts, localTs);
           _lastTs = max(_lastTs, ts);
@@ -2285,7 +3076,8 @@ class AppState extends ChangeNotifier {
               local.score == null;
           if (ts > (_moduleUpdatedAt[id] ?? 0) || firstGradeWins) {
             modules[idx] = local.copyWith(
-              subtitle: (remoteSubtitle != null && remoteSubtitle.trim().isNotEmpty)
+              subtitle:
+                  (remoteSubtitle != null && remoteSubtitle.trim().isNotEmpty)
                   ? remoteSubtitle.trim()
                   : local.subtitle,
               completed: remoteCompleted,
@@ -2387,11 +3179,31 @@ class AppState extends ChangeNotifier {
     if (rawSplit is Map) {
       final ts = (rawSplit['updatedAt'] as num?)?.toInt() ?? 0;
       if (ts > _splitUpdatedAt) {
-        mitraSplitPercent = (rawSplit['mitra'] as num?)?.toInt() ?? mitraSplitPercent;
+        mitraSplitPercent =
+            (rawSplit['mitra'] as num?)?.toInt() ?? mitraSplitPercent;
         lpkSplitPercent = (rawSplit['lpk'] as num?)?.toInt() ?? lpkSplitPercent;
-        platformSplitPercent = (rawSplit['platform'] as num?)?.toInt() ?? platformSplitPercent;
+        platformSplitPercent =
+            (rawSplit['platform'] as num?)?.toInt() ?? platformSplitPercent;
         _splitUpdatedAt = ts;
         changed = true;
+      }
+    }
+
+    final rawNotifications = data['notifications'];
+    if (rawNotifications is List) {
+      for (final item in rawNotifications) {
+        if (item is! Map) continue;
+        final map = Map<String, dynamic>.from(item);
+        final id = map['id']?.toString() ?? '';
+        if (id.isEmpty) continue;
+        final ts = (map['updatedAt'] as num?)?.toInt() ?? 1;
+        if (ts > (_notificationUpdatedAt[id] ?? 0) &&
+            !notifications.any((n) => n.id == id)) {
+          notifications.insert(0, MitraNotification.fromJson(map));
+          _notificationUpdatedAt[id] = ts;
+          _lastTs = max(_lastTs, ts);
+          changed = true;
+        }
       }
     }
 
@@ -2403,22 +3215,30 @@ class AppState extends ChangeNotifier {
   static int max(int a, int b) => a >= b ? a : b;
 
   int get totalBranchOmzet =>
-      orders.where((o) => o.stage != TripStage.rejected).fold<int>(0, (sum, o) => sum + o.totalPrice) +
+      orders
+          .where((o) => o.stage != TripStage.rejected)
+          .fold<int>(0, (sum, o) => sum + o.totalPrice) +
       simCertificates.fold<int>(0, (sum, c) => sum + c.pricePaid);
 
   int get activeStudentCount => orders.map((o) => o.studentName).toSet().length;
 
   int get totalNationalOmzet =>
       totalBranchOmzet +
-      lpkBranches.where((b) => b.status == 'verified').fold<int>(0, (sum, b) => sum + b.monthlyOmzet);
+      lpkBranches
+          .where((b) => b.status == 'verified')
+          .fold<int>(0, (sum, b) => sum + b.monthlyOmzet);
 
   int get totalNationalDrivers =>
       instructors.length +
-      lpkBranches.where((b) => b.status == 'verified').fold<int>(0, (sum, b) => sum + b.activeDrivers);
+      lpkBranches
+          .where((b) => b.status == 'verified')
+          .fold<int>(0, (sum, b) => sum + b.activeDrivers);
 
   int get totalNationalStudents =>
       activeStudentCount +
-      lpkBranches.where((b) => b.status == 'verified').fold<int>(0, (sum, b) => sum + b.activeStudents);
+      lpkBranches
+          .where((b) => b.status == 'verified')
+          .fold<int>(0, (sum, b) => sum + b.activeStudents);
 
   double get studentAvgScore {
     final scored = modules.where((m) => m.score != null).toList();

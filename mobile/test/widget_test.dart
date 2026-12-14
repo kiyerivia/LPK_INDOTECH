@@ -206,9 +206,15 @@ void main() {
       expect(find.byKey(const ValueKey('sim-card-PKG-SIM-A')), findsOneWidget);
       expect(find.byKey(const ValueKey('sim-card-PKG-SIM-AU')), findsOneWidget);
       expect(find.byKey(const ValueKey('sim-card-PKG-SIM-B1')), findsOneWidget);
-      expect(find.byKey(const ValueKey('sim-card-PKG-SIM-B1U')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('sim-card-PKG-SIM-B1U')),
+        findsOneWidget,
+      );
       expect(find.byKey(const ValueKey('sim-card-PKG-SIM-B2')), findsOneWidget);
-      expect(find.byKey(const ValueKey('sim-card-PKG-SIM-B2U')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('sim-card-PKG-SIM-B2U')),
+        findsOneWidget,
+      );
       expect(find.textContaining('Daftar & Uji Teori'), findsNothing);
       expect(find.textContaining('zig-zag'), findsNothing);
 
@@ -218,7 +224,10 @@ void main() {
       );
       await tester.tap(find.byKey(const ValueKey('sim-card-PKG-SIM-B1U')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('sim-detail-PKG-SIM-B1U')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('sim-detail-PKG-SIM-B1U')),
+        findsOneWidget,
+      );
       expect(find.text('Daftar & Uji Teori SIM B1 Umum'), findsOneWidget);
       expect(find.text('Rp 400.000'), findsWidgets);
       await tester.tap(find.byKey(const ValueKey('sim-detail-close')));
@@ -230,6 +239,21 @@ void main() {
       expect(find.text('Sertifikat LPK'), findsNothing);
       expect(find.text('Pelatihan Tim'), findsNothing);
       expect(find.text('Gunakan akun demo untuk login'), findsNothing);
+
+      // Lonceng notifikasi pojok kanan atas aktif di CIJ Driving (tanpa tombol akun)
+      expect(find.byKey(const ValueKey('user-header-bell')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('user-header-bell')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('user-notifications-popup')),
+        findsOneWidget,
+      );
+      expect(find.text('Pusat Notifikasi Siswa'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('notif-item-NTF-INIT-SISWA-1')));
+      await tester.pumpAndSettle();
+      expect(find.text('Semua notifikasi telah dibaca'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('notif-popup-close')));
+      await tester.pumpAndSettle();
 
       await tester.tap(find.text('Profil'));
       await tester.pumpAndSettle();
@@ -273,8 +297,33 @@ void main() {
     await tester.enterText(fields.at(1), 'Mitra@2026');
     await tester.tap(find.text('Masuk'));
     await tester.pumpAndSettle();
-    expect(find.text('Offline - Istirahat'), findsOneWidget);
+    expect(find.text('Offline'), findsOneWidget);
     expect(find.text('Rp 0'), findsOneWidget);
+    // Pojok kanan atas hanya lonceng notifikasi (tanpa tombol akun)
+    expect(find.byIcon(Icons.logout_rounded), findsNothing);
+    expect(find.byKey(const ValueKey('mitra-header-bell')), findsOneWidget);
+
+    // Ketuk ikon notifikasi -> tampil pop-up ringkas tanpa badge Read/Unread; diketuk baru muncul detailnya
+    await tester.tap(find.byKey(const ValueKey('mitra-header-bell')));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('mitra-notifications-popup')),
+      findsOneWidget,
+    );
+    expect(find.text('Pusat Notifikasi Mitra'), findsOneWidget);
+    expect(find.text('Unread'), findsNothing);
+    expect(find.text('Read'), findsNothing);
+    expect(find.textContaining('Dana kursus akan otomatis cair'), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('notif-item-NTF-INIT-1')));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Dana kursus akan otomatis cair'),
+      findsOneWidget,
+    );
+    expect(find.text('Semua notifikasi telah dibaca'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('notif-popup-close')));
+    await tester.pumpAndSettle();
   });
 
   testWidgets('App 3 (CIJ Master): Register Gate & Clean Beta State', (
@@ -305,8 +354,27 @@ void main() {
     await tester.tap(find.text('Masuk'));
     await tester.pumpAndSettle();
     expect(find.text('MASTER INDOTECH HQ'), findsOneWidget);
+    // Pojok kanan atas hanya lonceng notifikasi di Master/Admin (tanpa tombol akun)
+    expect(find.byIcon(Icons.logout_rounded), findsNothing);
+    expect(find.byKey(const ValueKey('console-header-bell')), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.logout_rounded));
+    await tester.tap(find.byKey(const ValueKey('console-header-bell')));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('console-notifications-popup')),
+      findsOneWidget,
+    );
+    expect(find.text('Pusat Notifikasi Master'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('notif-popup-close')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Master').last);
+    await tester.pumpAndSettle();
+    final consoleLogoutBtn = find.byKey(
+      const ValueKey('admin-config-logout-btn'),
+    );
+    await tester.ensureVisible(consoleLogoutBtn);
+    await tester.tap(consoleLogoutBtn);
     await tester.pumpAndSettle();
     final fields2 = find.byType(TextField);
     await tester.enterText(fields2.at(0), 'superadmin');

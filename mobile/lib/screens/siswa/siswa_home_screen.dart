@@ -41,7 +41,9 @@ class _SiswaHomeScreenState extends State<SiswaHomeScreen> {
   @override
   Widget build(BuildContext context) {
     final appState = widget.appState;
-    final activeDrivers = appState.instructors.where((i) => i.isOnline).toList()
+    final activeDrivers = appState.instructors
+        .where((i) => i.isOnline && !i.isSanctioned)
+        .toList()
       ..sort((a, b) => a.distanceKm.compareTo(b.distanceKm));
     final categoryPackages = appState.packagesByCategory(_selectedCategory);
 

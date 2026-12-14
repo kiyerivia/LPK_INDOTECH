@@ -16,6 +16,11 @@ class _AdminMitraScreenState extends State<AdminMitraScreen> {
   @override
   Widget build(BuildContext context) {
     final appState = widget.appState;
+    final completedOrders = appState.orders
+        .where((o) => o.stage == TripStage.completed)
+        .toList();
+    final evaluatedSessions =
+        appState.modules.where((m) => m.completed).length;
 
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
@@ -23,6 +28,149 @@ class _AdminMitraScreenState extends State<AdminMitraScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          const Text(
+            'Konfirmasi Laporan Pelatihan & Pencairan Dana Mitra',
+            style: TextStyle(color: AppColors.textPrimary, fontSize: 15, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Cairkan dana ke Mitra setelah laporan hasil pelatihan & rating siswa dinyatakan baik. Tahan dana dan beri sanksi bila ada rating buruk atau pelanggaran.',
+            style: TextStyle(color: AppColors.textSecondary, fontSize: 11.5),
+          ),
+          const SizedBox(height: 12),
+
+          if (completedOrders.isEmpty)
+            const GlassCard(
+              padding: EdgeInsets.all(16),
+              child: Center(
+                child: Text(
+                  'Belum ada laporan sesi pelatihan selesai yang menunggu konfirmasi pencairan.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+                ),
+              ),
+            )
+          else
+            ...completedOrders.map((o) {
+              final isReleased = o.payoutStatus == PayoutReviewStatus.released;
+              final isHeld = o.payoutStatus == PayoutReviewStatus.heldSanction;
+              final badRating = (o.studentRating ?? 5) <= 2 ||
+                  (o.studentConductLabel.isNotEmpty &&
+                      o.studentConductLabel != 'Baik & Profesional');
+              final statusColor = isReleased
+                  ? AppColors.emerald
+                  : isHeld || badRating
+                      ? AppColors.danger
+                      : AppColors.amber;
+              final statusLabel = isReleased
+                  ? 'Dicairkan'
+                  : isHeld
+                      ? 'Ditahan & Sanksi'
+                      : 'Menunggu LPK';
+
+              return GlassCard(
+                key: ValueKey('lpk-payout-card-${o.id}'),
+                highlight: !isReleased,
+                highlightColor: statusColor,
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.all(15),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${o.id} • ${o.packageName}',
+                                style: const TextStyle(color: AppColors.textMuted, fontSize: 10.5, fontWeight: FontWeight.w600),
+                              ),
+                              Text(
+                                '${o.instructorName} -> ${o.studentName}',
+                                style: const TextStyle(color: AppColors.textPrimary, fontSize: 14, fontWeight: FontWeight.w800),
+                              ),
+                            ],
+                          ),
+                        ),
+                        StatusPill(label: statusLabel, color: statusColor),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    InfoRow(
+                      icon: Icons.payments_rounded,
+                      label: 'Hak Mitra',
+                      value: formatRupiah(o.mitraEarning),
+                      valueColor: statusColor,
+                    ),
+                    InfoRow(
+                      icon: Icons.fact_check_rounded,
+                      label: 'Laporan Rapor',
+                      value: '$evaluatedSessions / ${appState.modules.length} pertemuan dinilai',
+                    ),
+                    InfoRow(
+                      icon: Icons.star_rounded,
+                      label: 'Rating & Sikap',
+                      value: o.studentRating != null
+                          ? '${o.studentRating}★ • ${o.studentConductLabel.isNotEmpty ? o.studentConductLabel : 'Baik & Profesional'}'
+                          : 'Belum dinilai siswa',
+                      valueColor: badRating ? AppColors.danger : AppColors.textPrimary,
+                    ),
+                    if (o.lpkReviewNote.isNotEmpty)
+                      InfoRow(
+                        icon: Icons.gavel_rounded,
+                        label: 'Catatan LPK',
+                        value: o.lpkReviewNote,
+                        valueColor: isHeld ? AppColors.danger : AppColors.textSecondary,
+                      ),
+                    if (!isReleased) ...[
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          if (!isHeld && !badRating) ...[
+                            Expanded(
+                              flex: 3,
+                              child: NeonButton(
+                                key: ValueKey('lpk-approve-payout-${o.id}'),
+                                label: 'Konfirmasi & Cairkan',
+                                icon: Icons.check_circle_rounded,
+                                color: AppColors.emerald,
+                                onPressed: () {
+                                  appState.confirmLpkPayout(o.id);
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        'Laporan beres! ${formatRupiah(o.mitraEarning)} langsung dicairkan ke ${o.instructorName}.',
+                                      ),
+                                      backgroundColor: AppColors.emerald,
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                          ],
+                          Expanded(
+                            flex: 2,
+                            child: NeonButton(
+                              key: ValueKey('lpk-sanction-payout-${o.id}'),
+                              label: isHeld ? 'Ubah Sanksi' : 'Tahan & Sanksi',
+                              icon: Icons.gpp_bad_rounded,
+                              outlined: !isHeld && !badRating,
+                              color: AppColors.danger,
+                              onPressed: () => _openSanctionDialog(context, o),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              );
+            }),
+
+          const SizedBox(height: 16),
           const Text(
             'Seleksi & Verifikasi Mitra',
             style: TextStyle(color: AppColors.textPrimary, fontSize: 15, fontWeight: FontWeight.w800),
@@ -260,6 +408,145 @@ class _AdminMitraScreenState extends State<AdminMitraScreen> {
                   ),
                 )),
         ],
+      ),
+    );
+  }
+
+  void _openSanctionDialog(BuildContext context, BookingOrder order) {
+    String selectedAction = 'Dana Ditahan (Pending) • Teguran Resmi';
+    final reasonCtrl = TextEditingController(
+      text: order.lpkReviewNote.isNotEmpty
+          ? order.lpkReviewNote
+          : 'Rating/perilaku instruktur tidak memenuhi standar etika LPK.',
+    );
+    bool suspendRadar = true;
+    const actions = [
+      'Dana Ditahan (Pending) • Teguran Resmi',
+      'Dana Ditahan • Skorsing 14 Hari & Nonaktifkan Radar',
+      'Dana Dibekukan • Putus Mitra Permanen (Pelecehan Seksual)',
+    ];
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          backgroundColor: AppColors.surface,
+          title: Text(
+            'Tahan Dana & Beri Sanksi (${order.instructorName})',
+            style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800),
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Pilih tindakan sanksi LPK:',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 8),
+                ...actions.map((a) {
+                  final sel = selectedAction == a;
+                  return GestureDetector(
+                    onTap: () => setDialogState(() => selectedAction = a),
+                    child: Container(
+                      width: double.infinity,
+                      margin: const EdgeInsets.only(bottom: 6),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: sel
+                            ? AppColors.danger.withValues(alpha: 0.10)
+                            : Colors.white,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: sel ? AppColors.danger : AppColors.borderSubtle,
+                          width: sel ? 1.4 : 1,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            sel
+                                ? Icons.radio_button_checked_rounded
+                                : Icons.radio_button_unchecked_rounded,
+                            size: 16,
+                            color: sel ? AppColors.danger : AppColors.textMuted,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              a,
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight:
+                                    sel ? FontWeight.w800 : FontWeight.w500,
+                                color: sel
+                                    ? AppColors.danger
+                                    : AppColors.textPrimary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: reasonCtrl,
+                  maxLines: 2,
+                  decoration: const InputDecoration(
+                    labelText: 'Alasan Sanksi & Penahanan Dana',
+                  ),
+                ),
+                const SizedBox(height: 8),
+                CheckboxListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  value: suspendRadar,
+                  activeColor: AppColors.danger,
+                  title: const Text(
+                    'Nonaktifkan instruktur dari Radar Siswa',
+                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
+                  ),
+                  onChanged: (v) =>
+                      setDialogState(() => suspendRadar = v ?? true),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Batal'),
+            ),
+            ElevatedButton(
+              key: const ValueKey('lpk-sanction-confirm-btn'),
+              style: ElevatedButton.styleFrom(backgroundColor: AppColors.danger),
+              onPressed: () {
+                widget.appState.sanctionLpkOrder(
+                  orderId: order.id,
+                  sanctionReason: reasonCtrl.text.trim(),
+                  sanctionAction: selectedAction,
+                  suspendInstructor: suspendRadar,
+                );
+                Navigator.pop(ctx);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      'Sanksi diterapkan & pencairan ${order.instructorName} ditahan.',
+                    ),
+                    backgroundColor: AppColors.danger,
+                  ),
+                );
+              },
+              child: const Text('Tahan Dana & Sanksi'),
+            ),
+          ],
+        ),
       ),
     );
   }

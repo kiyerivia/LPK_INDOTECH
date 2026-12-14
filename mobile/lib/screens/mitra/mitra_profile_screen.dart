@@ -7,8 +7,13 @@ import '../../widgets/common.dart';
 
 class MitraProfileScreen extends StatefulWidget {
   final AppState appState;
+  final VoidCallback? onLogout;
 
-  const MitraProfileScreen({super.key, required this.appState});
+  const MitraProfileScreen({
+    super.key,
+    required this.appState,
+    this.onLogout,
+  });
 
   @override
   State<MitraProfileScreen> createState() => _MitraProfileScreenState();
@@ -104,12 +109,14 @@ class _MitraProfileScreenState extends State<MitraProfileScreen> {
                       size: 20,
                     ),
                     SizedBox(width: 8),
-                    Text(
-                      'Dokumen & Verifikasi Mitra',
-                      style: TextStyle(
-                        color: AppColors.textPrimary,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 14,
+                    Expanded(
+                      child: Text(
+                        'Dokumen & Verifikasi Mitra',
+                        style: TextStyle(
+                          color: AppColors.textPrimary,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 14,
+                        ),
                       ),
                     ),
                   ],
@@ -288,6 +295,18 @@ class _MitraProfileScreenState extends State<MitraProfileScreen> {
           ),
 
           const SizedBox(height: 16),
+          if (widget.onLogout != null) ...[
+            NeonButton(
+              key: const ValueKey('mitra-profile-logout-btn'),
+              label: 'Keluar Akun Mitra',
+              icon: Icons.logout_rounded,
+              outlined: true,
+              color: AppColors.danger,
+              width: double.infinity,
+              onPressed: widget.onLogout,
+            ),
+            const SizedBox(height: 12),
+          ],
           Center(
             child: Text(
               AppVersions.partner.shortLabel,
