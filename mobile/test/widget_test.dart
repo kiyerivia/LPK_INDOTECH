@@ -370,6 +370,8 @@ void main() {
 
     await tester.tap(find.text('Master').last);
     await tester.pumpAndSettle();
+    expect(find.text('Otoritas Verifikasi MASTER INDOTECH'), findsOneWidget);
+    expect(find.text('Pengaturan Tarif & Bagi Hasil Otomatis'), findsOneWidget);
     final consoleLogoutBtn = find.byKey(
       const ValueKey('admin-config-logout-btn'),
     );
@@ -383,5 +385,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Verif LPK'), findsNothing);
     expect(find.text('Rp 0'), findsWidgets);
+
+    await tester.tap(find.text('Atur').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Manajemen Akun Super Admin / LPK'), findsNothing);
+    expect(find.text('+ Tambah Akun'), findsNothing);
+    expect(find.text('Pengaturan Tarif & Bagi Hasil Otomatis'), findsNothing);
+    expect(find.text('Kelola Wilayah Layanan Purwokerto'), findsOneWidget);
   });
 }

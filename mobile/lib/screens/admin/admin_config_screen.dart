@@ -32,166 +32,166 @@ class _AdminConfigScreenState extends State<AdminConfigScreen> {
           BiometricSecurityCard(appState: appState),
           const SizedBox(height: 16),
 
-          // Hierarchy & Master Verification Header
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  appState.isMaster
-                      ? 'Otoritas Verifikasi MASTER INDOTECH'
-                      : 'Manajemen Akun Super Admin / LPK',
-                  style: const TextStyle(color: AppColors.textPrimary, fontSize: 15, fontWeight: FontWeight.w800),
-                ),
-              ),
-              GestureDetector(
-                onTap: () => _openCreateAccountSheet(context),
-                child: const StatusPill(
-                  label: '+ Tambah Akun',
-                  color: AppColors.purple,
-                  icon: Icons.person_add_rounded,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          GlassCard(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              children: accounts.map((acc) {
-                final badgeColor = acc.isMaster
-                    ? AppColors.amber
-                    : acc.isSuperAdmin
-                        ? AppColors.purple
-                        : acc.role == UserRole.admin
-                            ? AppColors.primary
-                            : acc.role == UserRole.mitra
-                                ? AppColors.emerald
-                                : AppColors.primaryLight;
-                final badgeLabel = acc.isMaster
-                    ? 'MASTER INDOTECH'
-                    : acc.isSuperAdmin
-                        ? 'SUPER ADMIN / LPK'
-                        : acc.role == UserRole.admin
-                            ? (acc.verifiedByMaster ? 'ADMIN / LPK' : 'PENDING MASTER')
-                            : acc.role == UserRole.mitra
-                                ? 'MITRA'
-                                : 'SISWA';
-
-                return Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
-                  child: Row(
-                    children: [
-                      AvatarInitial(
-                        initial: acc.isMaster
-                            ? 'M'
-                            : (acc.fullName.isNotEmpty ? acc.fullName[0].toUpperCase() : 'U'),
-                        size: 38,
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              acc.fullName,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w700, fontSize: 12.5),
-                            ),
-                            Text(
-                              '${acc.username} • ${acc.email}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(color: AppColors.textMuted, fontSize: 10.5),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      if (appState.isMaster && !acc.isMaster && !acc.verifiedByMaster)
-                        GestureDetector(
-                          onTap: () {
-                            AuthService.setAccountVerifiedByMaster(acc.username, true);
-                            setState(() {});
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text('${acc.fullName} resmi diverifikasi oleh MASTER INDOTECH!'),
-                                backgroundColor: AppColors.emerald,
-                              ),
-                            );
-                          },
-                          child: const StatusPill(
-                            label: 'Verifikasi',
-                            color: AppColors.emerald,
-                            icon: Icons.verified_rounded,
-                          ),
-                        )
-                      else
-                        StatusPill(
-                          label: badgeLabel,
-                          color: badgeColor,
-                          icon: acc.isMaster ? Icons.workspace_premium_rounded : null,
-                        ),
-                    ],
-                  ),
-                );
-              }).toList(),
-            ),
-          ),
-
-          const SizedBox(height: 16),
-
-          // Smart Split Config
-          const Text('Pengaturan Tarif & Bagi Hasil Otomatis', style: TextStyle(color: AppColors.textPrimary, fontSize: 15, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 10),
-          GlassCard(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          if (appState.isMaster) ...[
+            // Hierarchy & Master Verification Header
+            Row(
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text('Bagian Mitra Driver:', style: TextStyle(color: AppColors.textPrimary, fontSize: 12, fontWeight: FontWeight.w700)),
-                    Text('${appState.mitraSplitPercent}%', style: const TextStyle(color: AppColors.emerald, fontWeight: FontWeight.w800)),
-                  ],
+                const Expanded(
+                  child: Text(
+                    'Otoritas Verifikasi MASTER INDOTECH',
+                    style: TextStyle(color: AppColors.textPrimary, fontSize: 15, fontWeight: FontWeight.w800),
+                  ),
                 ),
-                Slider(
-                  value: appState.mitraSplitPercent.toDouble().clamp(50, 80),
-                  min: 50,
-                  max: 80,
-                  divisions: 30,
-                  activeColor: AppColors.emerald,
-                  inactiveColor: AppColors.borderSubtle,
-                  onChanged: (v) => appState.updateSplit(v.round(), appState.lpkSplitPercent),
-                ),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text('Bagian LPK Indotech:', style: TextStyle(color: AppColors.textPrimary, fontSize: 12, fontWeight: FontWeight.w700)),
-                    Text('${appState.lpkSplitPercent}%', style: const TextStyle(color: AppColors.purple, fontWeight: FontWeight.w800)),
-                  ],
-                ),
-                Slider(
-                  value: appState.lpkSplitPercent.toDouble().clamp(10, 35),
-                  min: 10,
-                  max: 35,
-                  divisions: 25,
-                  activeColor: AppColors.purple,
-                  inactiveColor: AppColors.borderSubtle,
-                  onChanged: (v) => appState.updateSplit(appState.mitraSplitPercent, v.round()),
-                ),
-                InfoRow(
-                  icon: Icons.memory_rounded,
-                  label: 'Aplikasi & Operasional',
-                  value: '${appState.platformSplitPercent}%',
-                  valueColor: AppColors.primary,
+                GestureDetector(
+                  onTap: () => _openCreateAccountSheet(context),
+                  child: const StatusPill(
+                    label: '+ Tambah Akun',
+                    color: AppColors.purple,
+                    icon: Icons.person_add_rounded,
+                  ),
                 ),
               ],
             ),
-          ),
+            const SizedBox(height: 10),
+            GlassCard(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                children: accounts.map((acc) {
+                  final badgeColor = acc.isMaster
+                      ? AppColors.amber
+                      : acc.isSuperAdmin
+                          ? AppColors.purple
+                          : acc.role == UserRole.admin
+                              ? AppColors.primary
+                              : acc.role == UserRole.mitra
+                                  ? AppColors.emerald
+                                  : AppColors.primaryLight;
+                  final badgeLabel = acc.isMaster
+                      ? 'MASTER INDOTECH'
+                      : acc.isSuperAdmin
+                          ? 'SUPER ADMIN / LPK'
+                          : acc.role == UserRole.admin
+                              ? (acc.verifiedByMaster ? 'ADMIN / LPK' : 'PENDING MASTER')
+                              : acc.role == UserRole.mitra
+                                  ? 'MITRA'
+                                  : 'SISWA';
 
-          const SizedBox(height: 16),
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Row(
+                      children: [
+                        AvatarInitial(
+                          initial: acc.isMaster
+                              ? 'M'
+                              : (acc.fullName.isNotEmpty ? acc.fullName[0].toUpperCase() : 'U'),
+                          size: 38,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                acc.fullName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w700, fontSize: 12.5),
+                              ),
+                              Text(
+                                '${acc.username} • ${acc.email}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(color: AppColors.textMuted, fontSize: 10.5),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        if (!acc.isMaster && !acc.verifiedByMaster)
+                          GestureDetector(
+                            onTap: () {
+                              AuthService.setAccountVerifiedByMaster(acc.username, true);
+                              setState(() {});
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('${acc.fullName} resmi diverifikasi oleh MASTER INDOTECH!'),
+                                  backgroundColor: AppColors.emerald,
+                                ),
+                              );
+                            },
+                            child: const StatusPill(
+                              label: 'Verifikasi',
+                              color: AppColors.emerald,
+                              icon: Icons.verified_rounded,
+                            ),
+                          )
+                        else
+                          StatusPill(
+                            label: badgeLabel,
+                            color: badgeColor,
+                            icon: acc.isMaster ? Icons.workspace_premium_rounded : null,
+                          ),
+                      ],
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
+
+            const SizedBox(height: 16),
+
+            // Smart Split Config (Master only)
+            const Text('Pengaturan Tarif & Bagi Hasil Otomatis', style: TextStyle(color: AppColors.textPrimary, fontSize: 15, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 10),
+            GlassCard(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text('Bagian Mitra Driver:', style: TextStyle(color: AppColors.textPrimary, fontSize: 12, fontWeight: FontWeight.w700)),
+                      Text('${appState.mitraSplitPercent}%', style: const TextStyle(color: AppColors.emerald, fontWeight: FontWeight.w800)),
+                    ],
+                  ),
+                  Slider(
+                    value: appState.mitraSplitPercent.toDouble().clamp(50, 80),
+                    min: 50,
+                    max: 80,
+                    divisions: 30,
+                    activeColor: AppColors.emerald,
+                    inactiveColor: AppColors.borderSubtle,
+                    onChanged: (v) => appState.updateSplit(v.round(), appState.lpkSplitPercent),
+                  ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text('Bagian LPK Indotech:', style: TextStyle(color: AppColors.textPrimary, fontSize: 12, fontWeight: FontWeight.w700)),
+                      Text('${appState.lpkSplitPercent}%', style: const TextStyle(color: AppColors.purple, fontWeight: FontWeight.w800)),
+                    ],
+                  ),
+                  Slider(
+                    value: appState.lpkSplitPercent.toDouble().clamp(10, 35),
+                    min: 10,
+                    max: 35,
+                    divisions: 25,
+                    activeColor: AppColors.purple,
+                    inactiveColor: AppColors.borderSubtle,
+                    onChanged: (v) => appState.updateSplit(appState.mitraSplitPercent, v.round()),
+                  ),
+                  InfoRow(
+                    icon: Icons.memory_rounded,
+                    label: 'Aplikasi & Operasional',
+                    value: '${appState.platformSplitPercent}%',
+                    valueColor: AppColors.primary,
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 16),
+          ],
 
           // Service Areas Management
           const Text('Kelola Wilayah Layanan Purwokerto', style: TextStyle(color: AppColors.textPrimary, fontSize: 15, fontWeight: FontWeight.w800)),

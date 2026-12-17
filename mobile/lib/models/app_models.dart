@@ -2822,6 +2822,7 @@ class AppState extends ChangeNotifier {
   }
 
   void updateSplit(int mitra, int lpk) {
+    if (!isMaster) return;
     final platform = 100 - mitra - lpk;
     if (platform < 5) return;
     mitraSplitPercent = mitra;

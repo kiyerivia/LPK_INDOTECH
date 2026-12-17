@@ -25,26 +25,26 @@ class AppVersionInfo {
 class AppVersions {
   static const AppVersionInfo driving = AppVersionInfo(
     appName: 'CIJ Driving',
-    version: '1.7.0',
-    buildNumber: '8',
+    version: '1.7.1',
+    buildNumber: '9',
     channel: 'beta',
-    releaseDate: '15 Des 2026',
+    releaseDate: '17 Des 2026',
   );
 
   static const AppVersionInfo partner = AppVersionInfo(
     appName: 'CIJ Mitra',
-    version: '1.7.0',
-    buildNumber: '8',
+    version: '1.7.1',
+    buildNumber: '9',
     channel: 'beta',
-    releaseDate: '15 Des 2026',
+    releaseDate: '17 Des 2026',
   );
 
   static const AppVersionInfo console = AppVersionInfo(
     appName: 'CIJ Master',
-    version: '1.7.0',
-    buildNumber: '8',
+    version: '1.7.1',
+    buildNumber: '9',
     channel: 'beta',
-    releaseDate: '15 Des 2026',
+    releaseDate: '17 Des 2026',
   );
 
   static AppVersionInfo forFlavor(AppFlavor flavor) {
