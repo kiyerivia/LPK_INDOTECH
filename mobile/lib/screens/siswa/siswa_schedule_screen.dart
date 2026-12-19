@@ -146,14 +146,14 @@ class _SiswaScheduleScreenState extends State<SiswaScheduleScreen> {
             ),
 
           const SizedBox(height: 16),
-          const Text('Riwayat Pertemuan', style: TextStyle(color: AppColors.textPrimary, fontSize: 15, fontWeight: FontWeight.w800)),
+          const Text('Riwayat Pelatihan', style: TextStyle(color: AppColors.textPrimary, fontSize: 15, fontWeight: FontWeight.w800)),
           const SizedBox(height: 10),
           if (pastOrders.isEmpty)
               const GlassCard(
                 padding: EdgeInsets.all(18),
                 child: Center(
                   child: Text(
-                    'Belum ada riwayat pertemuan. Riwayat akan tercatat otomatis setelah sesi selesai.',
+                    'Belum ada riwayat pelatihan. Riwayat akan tercatat otomatis setelah sesi selesai.',
                     textAlign: TextAlign.center,
                     style: TextStyle(color: AppColors.textMuted, fontSize: 12),
                   ),
@@ -497,19 +497,11 @@ class _SiswaScheduleScreenState extends State<SiswaScheduleScreen> {
       '13:30 - 15:30 WIB',
       '16:00 - 18:00 WIB',
     ];
-    final areas = appState.serviceAreas
-        .where((a) => a.active)
-        .map((a) => a.name)
-        .toList();
-
     int selectedSessionIdx = 0;
     DateTime pickedDate = sessions.first.date;
     String pickedSlot = slots.contains(sessions.first.timeSlot)
         ? sessions.first.timeSlot
         : slots.first;
-    String pickedArea = areas.contains(sessions.first.area)
-        ? sessions.first.area
-        : (areas.isNotEmpty ? areas.first : 'Purwokerto Utara');
     String? errorMsg;
 
     showDialog(
@@ -556,9 +548,6 @@ class _SiswaScheduleScreenState extends State<SiswaScheduleScreen> {
                       pickedSlot = slots.contains(sessions[v].timeSlot)
                           ? sessions[v].timeSlot
                           : slots.first;
-                      pickedArea = areas.contains(sessions[v].area)
-                          ? sessions[v].area
-                          : pickedArea;
                       errorMsg = null;
                     });
                   },
@@ -610,18 +599,6 @@ class _SiswaScheduleScreenState extends State<SiswaScheduleScreen> {
                     }
                   },
                 ),
-                const SizedBox(height: 10),
-                DropdownButtonFormField<String>(
-                  initialValue: pickedArea,
-                  isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Lokasi / Area'),
-                  items: areas
-                      .map((a) => DropdownMenuItem(value: a, child: Text(a)))
-                      .toList(),
-                  onChanged: (v) {
-                    if (v != null) setDialogState(() => pickedArea = v);
-                  },
-                ),
                 if (errorMsg != null) ...[
                   const SizedBox(height: 8),
                   Text(
@@ -649,7 +626,7 @@ class _SiswaScheduleScreenState extends State<SiswaScheduleScreen> {
                   sessionIndex: selectedSessionIdx,
                   newDate: pickedDate,
                   newTimeSlot: pickedSlot,
-                  newArea: pickedArea,
+                  newArea: sessions[selectedSessionIdx].area,
                 );
                 if (err != null) {
                   setDialogState(() => errorMsg = err);

@@ -24,7 +24,7 @@ void main() {
     await tester.enterText(userFields.at(1), 'Siswa@2026');
     await tester.tap(find.text('Masuk'));
     await tester.pumpAndSettle();
-    expect(find.text('Halo, Dimas'), findsOneWidget);
+    expect(find.text('Halo, Dimas'), findsNothing);
     expect(find.text('Layanan'), findsNothing);
     expect(find.text('Pilihan Paket'), findsOneWidget);
     expect(find.text('Paket Pelatihan SIM'), findsOneWidget);
@@ -173,7 +173,8 @@ void main() {
       await tester.tap(find.text('Masuk'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Halo, Siti'), findsOneWidget);
+      expect(sharedState.userName, 'Siti Rahma');
+      expect(find.text('Pilihan Paket'), findsOneWidget);
       expect(find.text('Andi Pratama'), findsWidgets);
 
       // Simulasikan pengajuan pelatihan driver perusahaan masuk ke Admin LPK
@@ -390,7 +391,8 @@ void main() {
       await tester.tap(find.text('Masuk'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Halo, Dimas'), findsOneWidget);
+      expect(siswaState.userName, 'Dimas Aditya');
+      expect(find.text('Pilihan Paket'), findsOneWidget);
       expect(find.text('Bambang Sugiantoro'), findsOneWidget);
 
       // Siswa buka Radar -> Bambang Sugiantoro muncul dan langsung dipesan
@@ -633,15 +635,16 @@ void main() {
       await tester.pumpAndSettle();
       syncBoth(mitraState);
 
-      // 6. Siswa membuka tab Rapor -> Pelatihan & Pertemuan 1 menampilkan materi, nilai 80 & catatan instruktur
+      // 6. Siswa membuka tab Rapor -> Pelatihan 1 menampilkan materi, nilai 80 & catatan instruktur
       await tester.pumpWidget(UserApp(sharedState: siswaState));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Rapor'));
       await tester.pumpAndSettle();
       expect(find.text('Pelatihan & Nilai dari Instruktur'), findsOneWidget);
       expect(find.text('Kurikulum & Nilai dari Instruktur'), findsNothing);
-      expect(find.text('Pertemuan 1'), findsOneWidget);
-      expect(find.text('Pertemuan 2'), findsOneWidget);
+      expect(find.text('Pelatihan 1'), findsOneWidget);
+      expect(find.text('Pelatihan 2'), findsOneWidget);
+      expect(find.text('Pertemuan 1'), findsNothing);
       expect(find.textContaining('Pengenalan dan Ergonomi'), findsNothing);
       expect(find.text('Materi: Pengenalan panel instrumen & kopling'), findsOneWidget);
       expect(find.text('80'), findsOneWidget);
@@ -685,15 +688,13 @@ void main() {
       expect(find.byKey(const ValueKey('planner-rules-notice')), findsOneWidget);
       expect(find.textContaining('maksimal 3 kali'), findsOneWidget);
 
-      // Buka Sesi #2 -> jadikan hari yang sama dgn Sesi #1 (2x sehari) & pilih area Sokaraja
+      // Buka Sesi #2 -> jadikan hari yang sama dgn Sesi #1 (2x sehari); pemilih area latihan sudah dihapus
       await tester.ensureVisible(find.byKey(const ValueKey('planner-session-1')));
       await tester.tap(find.byKey(const ValueKey('planner-session-1')));
       await tester.pumpAndSettle();
+      expect(find.text('Lokasi / Area Latihan:'), findsNothing);
       await tester.ensureVisible(find.byKey(const ValueKey('planner-same-day-1')));
       await tester.tap(find.byKey(const ValueKey('planner-same-day-1')));
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(find.byKey(const ValueKey('planner-area-1-Sokaraja')));
-      await tester.tap(find.byKey(const ValueKey('planner-area-1-Sokaraja')));
       await tester.pumpAndSettle();
       expect(find.text('2x/hari'), findsWidgets);
 
@@ -724,7 +725,6 @@ void main() {
       expect(siswaState.orders.length, 1);
       final order = siswaState.orders.first;
       expect(order.scheduledSessions.length, 6);
-      expect(order.scheduledSessions[1].area, 'Sokaraja');
       expect(find.text('Ubah Jadwal (Sisa 3/3x)'), findsOneWidget);
 
       // Verifikasi batas maksimal 3x ubah jadwal (reschedule)

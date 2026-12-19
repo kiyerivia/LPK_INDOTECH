@@ -103,7 +103,7 @@ class _SiswaReportScreenState extends State<SiswaReportScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      '$doneCount dari ${modules.length} pertemuan selesai',
+                      '$doneCount dari ${modules.length} pelatihan selesai',
                       style: const TextStyle(
                         color: AppColors.textSecondary,
                         fontSize: 11,

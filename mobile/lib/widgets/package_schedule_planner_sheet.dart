@@ -582,7 +582,7 @@ class _PackageSchedulePlannerSheetState
         ),
         const SizedBox(height: 4),
         Text(
-          'Tentukan hari, tanggal, jam, dan area untuk ${_sessions.length}x latihan. Ketuk tiap sesi untuk ubah jadwal.',
+          'Tentukan hari, tanggal, dan jam untuk ${_sessions.length}x latihan. Ketuk tiap sesi untuk ubah jadwal.',
           style: const TextStyle(
             color: AppColors.textSecondary,
             fontSize: 11.5,
@@ -659,7 +659,7 @@ class _PackageSchedulePlannerSheetState
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                '${s.timeSlot} • ${s.area}',
+                                s.timeSlot,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
@@ -822,49 +822,6 @@ class _PackageSchedulePlannerSheetState
                             );
                           }).toList(),
                         ),
-                        const SizedBox(height: 10),
-                        const Text(
-                          'Lokasi / Area Latihan:',
-                          style: TextStyle(
-                            color: AppColors.textPrimary,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Wrap(
-                          spacing: 6,
-                          runSpacing: 6,
-                          children: _areaNames.map((area) {
-                            final active = s.area == area;
-                            return GestureDetector(
-                              key: ValueKey('planner-area-$i-$area'),
-                              onTap: () => _updateSession(i, area: area),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 9,
-                                  vertical: 5,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: active
-                                      ? const Color(0xFF282320)
-                                      : AppColors.backgroundAlt,
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Text(
-                                  area,
-                                  style: TextStyle(
-                                    color: active
-                                        ? const Color(0xFFF3C64F)
-                                        : AppColors.textSecondary,
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                            );
-                          }).toList(),
-                        ),
                       ],
                     ),
                   ),
@@ -912,7 +869,7 @@ class _PackageSchedulePlannerSheetState
               ),
               SizedBox(height: 6),
               Text(
-                '• Setiap hari diperbolehkan latihan maksimal 2 kali (boleh di jam dan area berbeda, misal pagi di Purwokerto & sore di Sokaraja).',
+                '• Setiap hari diperbolehkan latihan maksimal 2 kali (boleh di jam berbeda, misal sesi pagi & sore).',
                 style: TextStyle(
                   color: AppColors.textPrimary,
                   fontSize: 11,

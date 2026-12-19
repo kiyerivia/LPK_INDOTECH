@@ -125,11 +125,19 @@ void main() {
         findsOneWidget,
       );
 
+      // Pilihan Paket berada di posisi teratas, banner merah dihapus, Instruktur Terdekat di bawahnya
+      expect(find.text('Belajar Mengemudi di Dekat Anda'), findsNothing);
+      expect(find.text('Cari Instruktur'), findsNothing);
+      expect(
+        tester.getTopLeft(find.text('Pilihan Paket')).dy,
+        lessThan(tester.getTopLeft(find.text('Instruktur Terdekat')).dy),
+      );
+
       // Test interactive floating Package Card Deck: no pill menu bar, CTA "Lihat Paket",
       // scroll stays put across flips/tabs, and tapping "Lihat Paket" opens full detail popup.
       await tester.drag(
         find.byKey(const PageStorageKey<String>('siswa-home-scroll')),
-        const Offset(0, -340),
+        const Offset(0, -24),
       );
       await tester.pumpAndSettle();
       final homeScroll = tester.widget<SingleChildScrollView>(

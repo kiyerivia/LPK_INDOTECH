@@ -1145,7 +1145,7 @@ class AppState extends ChangeNotifier {
       sessions: 4,
       price: 450000,
       features: [
-        '4x latihan (@ 120 menit)',
+        '4x latihan (@ 60 menit)',
         'Teknik kopling & kendali setir',
         'Jemput lokasi + armada rem ganda',
       ],
@@ -1164,7 +1164,7 @@ class AppState extends ChangeNotifier {
       price: 650000,
       isPopular: true,
       features: [
-        '6x latihan (@ 120 menit)',
+        '6x latihan (@ 60 menit)',
         'Tanjakan & arus padat kota',
         'Parkir seri & rapor evaluasi LPK',
       ],
@@ -1182,7 +1182,7 @@ class AppState extends ChangeNotifier {
       sessions: 10,
       price: 1050000,
       features: [
-        '10x latihan (@ 120 menit)',
+        '10x latihan (@ 60 menit)',
         'Parkir paralel & rute antarkota',
         'E-Sertifikat Kompetensi LPK',
       ],
@@ -1200,7 +1200,7 @@ class AppState extends ChangeNotifier {
       sessions: 20,
       price: 1950000,
       features: [
-        '20x latihan (@ 120 menit)',
+        '20x latihan (@ 60 menit)',
         'Simulasi malam, hujan & tanjakan',
         'E-Sertifikat + persiapan SIM A',
       ],
@@ -1220,7 +1220,7 @@ class AppState extends ChangeNotifier {
       sessions: 4,
       price: 475000,
       features: [
-        '4x latihan (@ 120 menit)',
+        '4x latihan (@ 60 menit)',
         'Tuas AT/CVT & engine brake',
         'Jemput lokasi + armada rem ganda',
       ],
@@ -1239,7 +1239,7 @@ class AppState extends ChangeNotifier {
       price: 700000,
       isPopular: true,
       features: [
-        '6x latihan (@ 120 menit)',
+        '6x latihan (@ 60 menit)',
         'Tanjakan mode L/S tanpa selip',
         'Parkir spion & rapor evaluasi LPK',
       ],
@@ -1257,7 +1257,7 @@ class AppState extends ChangeNotifier {
       sessions: 10,
       price: 1100000,
       features: [
-        '10x latihan (@ 120 menit)',
+        '10x latihan (@ 60 menit)',
         'Defensive driving & rute tol',
         'E-Sertifikat Kompetensi LPK',
       ],
@@ -1275,7 +1275,7 @@ class AppState extends ChangeNotifier {
       sessions: 20,
       price: 2050000,
       features: [
-        '20x latihan (@ 120 menit)',
+        '20x latihan (@ 60 menit)',
         'Rute malam, hujan & gang sempit',
         'E-Sertifikat + persiapan SIM A',
       ],
@@ -1462,31 +1462,31 @@ class AppState extends ChangeNotifier {
   final List<CurriculumModule> modules = [
     const CurriculumModule(
       id: 'MOD-1',
-      title: 'Pertemuan 1',
+      title: 'Pelatihan 1',
       subtitle: '',
       completed: false,
     ),
     const CurriculumModule(
       id: 'MOD-2',
-      title: 'Pertemuan 2',
+      title: 'Pelatihan 2',
       subtitle: '',
       completed: false,
     ),
     const CurriculumModule(
       id: 'MOD-3',
-      title: 'Pertemuan 3',
+      title: 'Pelatihan 3',
       subtitle: '',
       completed: false,
     ),
     const CurriculumModule(
       id: 'MOD-4',
-      title: 'Pertemuan 4',
+      title: 'Pelatihan 4',
       subtitle: '',
       completed: false,
     ),
     const CurriculumModule(
       id: 'MOD-5',
-      title: 'Pertemuan 5',
+      title: 'Pelatihan 5',
       subtitle: '',
       completed: false,
     ),
@@ -1514,7 +1514,7 @@ class AppState extends ChangeNotifier {
       id: 'NTF-INIT-SISWA-1',
       title: 'Selamat Datang di CIJ Driving',
       message:
-          'Order kursus, pantauan instruktur OTW real-time, rapor per pertemuan, dan e-sertifikat resmi LPK terhubung langsung di sini.',
+          'Order kursus, pantauan instruktur OTW real-time, rapor per pelatihan, dan e-sertifikat resmi LPK terhubung langsung di sini.',
       createdAt: DateTime.now(),
       isRead: false,
       severity: NotificationSeverity.info,
@@ -1525,7 +1525,7 @@ class AppState extends ChangeNotifier {
       id: 'NTF-INIT-ADMIN-1',
       title: 'Pusat Kendali & Audit LPK Aktif',
       message:
-          'Order siswa baru, verifikasi KYC mitra, evaluasi pertemuan, rating/sanksi, dan pencairan dana tersinkron otomatis antar aplikasi.',
+          'Order siswa baru, verifikasi KYC mitra, evaluasi pelatihan, rating/sanksi, dan pencairan dana tersinkron otomatis antar aplikasi.',
       createdAt: DateTime.now(),
       isRead: false,
       severity: NotificationSeverity.info,

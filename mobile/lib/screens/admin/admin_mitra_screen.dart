@@ -107,7 +107,7 @@ class _AdminMitraScreenState extends State<AdminMitraScreen> {
                     InfoRow(
                       icon: Icons.fact_check_rounded,
                       label: 'Laporan Rapor',
-                      value: '$evaluatedSessions / ${appState.modules.length} pertemuan dinilai',
+                      value: '$evaluatedSessions / ${appState.modules.length} pelatihan dinilai',
                     ),
                     InfoRow(
                       icon: Icons.star_rounded,

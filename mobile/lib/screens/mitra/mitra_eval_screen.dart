@@ -103,7 +103,7 @@ class _MitraEvalScreenState extends State<MitraEvalScreen> {
                 ),
                 const SizedBox(height: 14),
 
-                const Text('Pilih Pertemuan yang Dinilai:', style: TextStyle(color: AppColors.textPrimary, fontSize: 12, fontWeight: FontWeight.w700)),
+                const Text('Pilih Pelatihan yang Dinilai:', style: TextStyle(color: AppColors.textPrimary, fontSize: 12, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 8),
                 DropdownButtonFormField<String>(
                   initialValue: _selectedModuleId,
@@ -131,14 +131,14 @@ class _MitraEvalScreenState extends State<MitraEvalScreen> {
                   },
                 ),
                 const SizedBox(height: 12),
-                const Text('Materi Pertemuan (Diisi Instruktur):', style: TextStyle(color: AppColors.textPrimary, fontSize: 12, fontWeight: FontWeight.w700)),
+                const Text('Materi Pelatihan (Diisi Instruktur):', style: TextStyle(color: AppColors.textPrimary, fontSize: 12, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 6),
                 TextField(
                   key: const ValueKey('mitra-eval-material-field'),
                   controller: _materialCtrl,
                   maxLines: 2,
                   decoration: const InputDecoration(
-                    hintText: 'Tulis materi yang diajarkan pada pertemuan ini...',
+                    hintText: 'Tulis materi yang diajarkan pada pelatihan ini...',
                   ),
                 ),
                 if (selectedMod?.score != null) ...[
