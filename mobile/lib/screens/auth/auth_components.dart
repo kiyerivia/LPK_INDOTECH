@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../theme/app_theme.dart';
@@ -7,17 +8,74 @@ import '../../theme/app_theme.dart';
 /// - MitraAuthScreen (cij-partner.vercel.app)
 /// - ConsoleAuthScreen (cij-console.vercel.app)
 class AuthComponents {
-  static const Color textMain = Color(0xFF1F2937);
-  static const Color textMuted = Color(0xFF6B7280);
+  static const Color textMain = AppColors.textPrimary;
+  static const Color textMuted = AppColors.textMuted;
 
-  // Matte Doff Dark Gray palette + deep dark shadow for active pills & action buttons
-  static const Color matteTop = Color(0xFF3E4550);
-  static const Color matteBottom = Color(0xFF232830);
-  static const Color matteBorder = Color(0xFF525A66);
-  static const Color matteTrackBg = Color(0xFFF1F3F6);
-  static const Color matteTrackBorder = Color(0xFFD5DAE1);
+  // Police Blue Glassmorphism palette for active pills & action buttons
+  static const Color matteTop = AppColors.primaryLight;
+  static const Color matteBottom = AppColors.primary;
+  static const Color matteBorder = AppColors.primaryGlow;
+  static const Color matteTrackBg = Color(0xFFDCE8F7);
+  static const Color matteTrackBorder = Color(0xFFB8CFE9);
 
-  static Widget logoBanner({double width = 220, double height = 136, Color fallbackColor = const Color(0xFFDC2626)}) {
+  static BoxDecoration glassBackdropDecoration() {
+    return const BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          Color(0xFFB5D3F8),
+          Color(0xFFDFEEFD),
+          Color(0xFF9AC5F4),
+        ],
+      ),
+    );
+  }
+
+  static Widget glassAuthCard({
+    required Widget child,
+    EdgeInsetsGeometry padding = const EdgeInsets.fromLTRB(24, 24, 24, 24),
+  }) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(32),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+        child: Container(
+          padding: padding,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Colors.white.withValues(alpha: 0.68),
+                Colors.white.withValues(alpha: 0.36),
+              ],
+            ),
+            borderRadius: BorderRadius.circular(32),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.85),
+              width: 1.6,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.primary.withValues(alpha: 0.18),
+                offset: const Offset(0, 16),
+                blurRadius: 36,
+              ),
+              BoxShadow(
+                color: AppColors.primaryGlow.withValues(alpha: 0.18),
+                offset: const Offset(6, 8),
+                blurRadius: 24,
+              ),
+            ],
+          ),
+          child: child,
+        ),
+      ),
+    );
+  }
+
+  static Widget logoBanner({double width = 220, double height = 136, Color fallbackColor = AppColors.primary}) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8),
       child: Image.asset(
@@ -53,7 +111,7 @@ class AuthComponents {
     required String hint,
     required Color accentColor,
     required Color borderTint,
-    Color fillColor = const Color(0xFFFFFFFF),
+    Color fillColor = const Color(0x8FFFFFFF),
     IconData? prefixIcon,
     bool obscure = false,
     bool enabled = true,
@@ -64,7 +122,7 @@ class AuthComponents {
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: enabled ? fillColor : const Color(0xFFF3F4F6),
+        color: enabled ? fillColor : const Color(0xFFE5EDF7),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: enabled ? borderTint.withValues(alpha: 0.75) : const Color(0xFFE5E7EB),
@@ -135,25 +193,28 @@ class AuthComponents {
           height: 52,
           padding: const EdgeInsets.symmetric(horizontal: 16),
           decoration: BoxDecoration(
-            color: Colors.white,
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: gradientColors ??
+                  const [AppColors.primary, AppColors.primaryLight],
+            ),
             borderRadius: BorderRadius.circular(26),
-            border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.35),
+              width: 1.1,
+            ),
             boxShadow: [
-              const BoxShadow(
-                color: Colors.white,
-                offset: Offset(-2, -2),
-                blurRadius: 6,
-              ),
               BoxShadow(
-                color: const Color(0xFF0F172A).withValues(alpha: 0.16),
+                color: (shadowColor ?? AppColors.primary).withValues(alpha: 0.28),
                 offset: const Offset(0, 8),
                 blurRadius: 20,
                 spreadRadius: -2,
               ),
               BoxShadow(
-                color: const Color(0xFF000000).withValues(alpha: 0.08),
+                color: AppColors.primaryGlow.withValues(alpha: 0.16),
                 offset: const Offset(0, 2),
-                blurRadius: 6,
+                blurRadius: 8,
               ),
             ],
           ),
@@ -162,7 +223,7 @@ class AuthComponents {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               if (icon != null) ...[
-                Icon(icon, color: textMain, size: 18),
+                Icon(icon, color: Colors.white, size: 18),
                 const SizedBox(width: 8),
               ],
               Flexible(
@@ -171,7 +232,7 @@ class AuthComponents {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    color: textMain,
+                    color: Colors.white,
                     fontSize: 14,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 0.2,

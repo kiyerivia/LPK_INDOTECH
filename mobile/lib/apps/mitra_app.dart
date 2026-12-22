@@ -156,8 +156,11 @@ class _MitraAppShellState extends State<MitraAppShell> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: Stack(
-        children: [
+      body: Container(
+        decoration: AppTheme.glassCanvasBackground(),
+        child: Stack(
+          children: [
+          AppTheme.policeGlassBackdropOrbs(),
           SafeArea(
             bottom: false,
             child: Column(
@@ -191,6 +194,7 @@ class _MitraAppShellState extends State<MitraAppShell> {
             ),
           ),
         ],
+        ),
       ),
     );
   }
@@ -328,18 +332,7 @@ class _MitraAppShellState extends State<MitraAppShell> {
             width: 40,
             height: 40,
             padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.borderSubtle),
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFF1F1D1A).withValues(alpha: 0.06),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
+            decoration: AppTheme.glassCard(radius: 12),
             child: Image.asset(
               'assets/logo.png',
               fit: BoxFit.contain,

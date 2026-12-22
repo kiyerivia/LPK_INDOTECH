@@ -185,7 +185,7 @@ class _PackageDetailDialog extends StatelessWidget {
                                     child: const Text(
                                       'Populer',
                                       style: TextStyle(
-                                        color: Color(0xFF946200),
+                                        color: Color(0xFF0E3B75),
                                         fontSize: 10.5,
                                         fontWeight: FontWeight.w800,
                                       ),

@@ -838,7 +838,7 @@ class _PackageSchedulePlannerSheetState
           width: double.infinity,
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: const Color(0xFFFAF1DF),
+            color: const Color(0xFFE8F1FC),
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
               color: AppColors.amber.withValues(alpha: 0.45),
@@ -851,7 +851,7 @@ class _PackageSchedulePlannerSheetState
                 children: [
                   Icon(
                     Icons.info_outline_rounded,
-                    color: Color(0xFF946200),
+                    color: Color(0xFF0E3B75),
                     size: 16,
                   ),
                   SizedBox(width: 6),
@@ -859,7 +859,7 @@ class _PackageSchedulePlannerSheetState
                     child: Text(
                       'Ketentuan Jadwal Latihan LPK CIJ',
                       style: TextStyle(
-                        color: Color(0xFF946200),
+                        color: Color(0xFF0E3B75),
                         fontSize: 11.5,
                         fontWeight: FontWeight.w800,
                       ),

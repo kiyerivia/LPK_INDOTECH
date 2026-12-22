@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
@@ -35,12 +36,21 @@ class GlassCard extends StatelessWidget {
             radius: radius,
           );
 
-    final box = Container(
-      margin: margin,
-      padding: padding ?? const EdgeInsets.all(16),
-      decoration: decoration,
-      child: child,
+    final glassBox = ClipRRect(
+      borderRadius: BorderRadius.circular(radius),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+        child: Container(
+          padding: padding ?? const EdgeInsets.all(16),
+          decoration: decoration,
+          child: child,
+        ),
+      ),
     );
+
+    final box = margin != null
+        ? Padding(padding: margin!, child: glassBox)
+        : glassBox;
 
     if (onTap != null) {
       return GestureDetector(onTap: onTap, child: box);
@@ -76,7 +86,7 @@ class NeonButton extends StatelessWidget {
           onPressed: onPressed,
           style: OutlinedButton.styleFrom(
             foregroundColor: color,
-            backgroundColor: Colors.white,
+            backgroundColor: Colors.white.withValues(alpha: 0.72),
             side: BorderSide(color: color.withValues(alpha: 0.45), width: 1.2),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 18),

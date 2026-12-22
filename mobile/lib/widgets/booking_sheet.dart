@@ -323,10 +323,10 @@ class _BookingSheetState extends State<BookingSheet> {
                     duration: const Duration(milliseconds: 180),
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                     decoration: BoxDecoration(
-                      color: active ? const Color(0xFF282320) : Colors.white,
+                      color: active ? const Color(0xFF0B2E5E) : Colors.white,
                       borderRadius: BorderRadius.circular(18),
                       border: Border.all(
-                        color: active ? const Color(0xFF282320) : AppColors.borderSubtle,
+                        color: active ? const Color(0xFF0B2E5E) : AppColors.borderSubtle,
                       ),
                     ),
                     child: Text(

@@ -203,11 +203,7 @@ class _SiswaHomeScreenState extends State<SiswaHomeScreen> {
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
               child: Container(
                 padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppColors.borderSubtle),
-                ),
+                decoration: AppTheme.glassCard(radius: 14),
                 child: Row(
                   children:
                       const [
@@ -227,7 +223,7 @@ class _SiswaHomeScreenState extends State<SiswaHomeScreen> {
                               padding: const EdgeInsets.symmetric(vertical: 9),
                               decoration: BoxDecoration(
                                 color: active
-                                    ? const Color(0xFF282320)
+                                    ? AppColors.primary
                                     : Colors.transparent,
                                 borderRadius: BorderRadius.circular(10),
                               ),
@@ -238,7 +234,7 @@ class _SiswaHomeScreenState extends State<SiswaHomeScreen> {
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   color: active
-                                      ? const Color(0xFFF3C64F)
+                                      ? Colors.white
                                       : AppColors.textSecondary,
                                   fontSize: 11.5,
                                   fontWeight: active
@@ -276,12 +272,21 @@ class _SiswaHomeScreenState extends State<SiswaHomeScreen> {
                 child: Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF282320),
+                    gradient: const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        AppColors.primaryDark,
+                        AppColors.primary,
+                      ],
+                    ),
                     borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: const Color(0xFF423B36)),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.25),
+                    ),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.14),
+                        color: AppColors.primary.withValues(alpha: 0.24),
                         blurRadius: 16,
                         offset: const Offset(0, 6),
                       ),
@@ -293,12 +298,12 @@ class _SiswaHomeScreenState extends State<SiswaHomeScreen> {
                         width: 44,
                         height: 44,
                         decoration: BoxDecoration(
-                          color: const Color(0xFF3A332F),
+                          color: Colors.white.withValues(alpha: 0.14),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: const Icon(
                           Icons.badge_rounded,
-                          color: Color(0xFFF3C64F),
+                          color: AppColors.navBarActiveIcon,
                           size: 23,
                         ),
                       ),
@@ -310,7 +315,7 @@ class _SiswaHomeScreenState extends State<SiswaHomeScreen> {
                             Text(
                               'Paket Pelatihan SIM',
                               style: TextStyle(
-                                color: Color(0xFFFAF6F0),
+                                color: Colors.white,
                                 fontSize: 14,
                                 fontWeight: FontWeight.w800,
                               ),
@@ -320,7 +325,7 @@ class _SiswaHomeScreenState extends State<SiswaHomeScreen> {
                               'Uji teori soal & E-Sertifikat: SIM C, C1, A, B1, B2',
                               softWrap: true,
                               style: TextStyle(
-                                color: Color(0xFFC2B9B0),
+                                color: Color(0xFFD6E4F7),
                                 fontSize: 11,
                                 fontWeight: FontWeight.w500,
                                 height: 1.3,
@@ -336,7 +341,7 @@ class _SiswaHomeScreenState extends State<SiswaHomeScreen> {
                           vertical: 7,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF3C64F),
+                          color: AppColors.navBarActiveIcon,
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: const Row(
@@ -345,7 +350,7 @@ class _SiswaHomeScreenState extends State<SiswaHomeScreen> {
                             Text(
                               'Buka SIM',
                               style: TextStyle(
-                                color: Color(0xFF1F1D1A),
+                                color: AppColors.textPrimary,
                                 fontSize: 11,
                                 fontWeight: FontWeight.w800,
                               ),
@@ -353,7 +358,7 @@ class _SiswaHomeScreenState extends State<SiswaHomeScreen> {
                             SizedBox(width: 3),
                             Icon(
                               Icons.arrow_forward_rounded,
-                              color: Color(0xFF1F1D1A),
+                              color: AppColors.textPrimary,
                               size: 13,
                             ),
                           ],

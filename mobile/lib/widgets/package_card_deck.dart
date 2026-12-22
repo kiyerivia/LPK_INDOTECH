@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../models/app_models.dart';
 import '../theme/app_theme.dart';
@@ -36,58 +37,58 @@ class PackageCardDeck extends StatefulWidget {
 
   static const List<DeckCardPalette> palettes = [
     DeckCardPalette(
-      bg: Color(0xFFFFFDF9),
-      border: Color(0xFFE5DDD0),
-      ink: Color(0xFF1F1D1A),
-      muted: Color(0xFF6B655E),
-      ctaBg: Color(0xFFF3C64F),
-      ctaInk: Color(0xFF1F1D1A),
-      tagBg: Color(0xFFF2ECE1),
-      tagInk: Color(0xFF8C231E),
-      dark: false,
-    ),
-    DeckCardPalette(
-      bg: Color(0xFFF8F1E5),
-      border: Color(0xFFE2D3BA),
-      ink: Color(0xFF1F1D1A),
-      muted: Color(0xFF6A6155),
-      ctaBg: Color(0xFFF3C64F),
-      ctaInk: Color(0xFF1F1D1A),
-      tagBg: Color(0xFFEDE1CE),
-      tagInk: Color(0xFF8C231E),
-      dark: false,
-    ),
-    DeckCardPalette(
-      bg: Color(0xFFFDF4DC),
-      border: Color(0xFFE7CE92),
-      ink: Color(0xFF1F1D1A),
-      muted: Color(0xFF695D44),
-      ctaBg: Color(0xFFB3302A),
+      bg: Color(0xF0FFFFFF),
+      border: Color(0xFFC8DCF4),
+      ink: Color(0xFF0D1B2A),
+      muted: Color(0xFF475C78),
+      ctaBg: Color(0xFF0E3B75),
       ctaInk: Color(0xFFFFFFFF),
-      tagBg: Color(0xFFF4E1B2),
-      tagInk: Color(0xFF8C231E),
+      tagBg: Color(0xFFE3EFFD),
+      tagInk: Color(0xFF0E3B75),
       dark: false,
     ),
     DeckCardPalette(
-      bg: Color(0xFFFAECE8),
-      border: Color(0xFFE6C2B8),
-      ink: Color(0xFF1F1D1A),
-      muted: Color(0xFF6B5550),
-      ctaBg: Color(0xFFF3C64F),
-      ctaInk: Color(0xFF1F1D1A),
-      tagBg: Color(0xFFF3DBD4),
-      tagInk: Color(0xFF8C231E),
+      bg: Color(0xFFEAF3FE),
+      border: Color(0xFFB3CEF0),
+      ink: Color(0xFF0D1B2A),
+      muted: Color(0xFF455D7B),
+      ctaBg: Color(0xFF1D6CE0),
+      ctaInk: Color(0xFFFFFFFF),
+      tagBg: Color(0xFFD6E6FC),
+      tagInk: Color(0xFF0B2E5E),
       dark: false,
     ),
     DeckCardPalette(
-      bg: Color(0xFF282320),
-      border: Color(0xFF423B36),
-      ink: Color(0xFFFAF6F0),
-      muted: Color(0xFFC2B9B0),
-      ctaBg: Color(0xFFF3C64F),
-      ctaInk: Color(0xFF1F1D1A),
-      tagBg: Color(0xFF3A332F),
-      tagInk: Color(0xFFF3C64F),
+      bg: Color(0xFFF3F8FF),
+      border: Color(0xFFBFD7F5),
+      ink: Color(0xFF0D1B2A),
+      muted: Color(0xFF455D7B),
+      ctaBg: Color(0xFFF6C445),
+      ctaInk: Color(0xFF0D1B2A),
+      tagBg: Color(0xFFDCEBFE),
+      tagInk: Color(0xFF0E3B75),
+      dark: false,
+    ),
+    DeckCardPalette(
+      bg: Color(0xFFE2EEFC),
+      border: Color(0xFFA7C6EC),
+      ink: Color(0xFF0D1B2A),
+      muted: Color(0xFF3E5573),
+      ctaBg: Color(0xFF0E3B75),
+      ctaInk: Color(0xFFFFFFFF),
+      tagBg: Color(0xFFCDE1FB),
+      tagInk: Color(0xFF072146),
+      dark: false,
+    ),
+    DeckCardPalette(
+      bg: Color(0xFF0B2E5E),
+      border: Color(0xFF2B6CB0),
+      ink: Color(0xFFF8FBFF),
+      muted: Color(0xFFBDD4F2),
+      ctaBg: Color(0xFFF6C445),
+      ctaInk: Color(0xFF0D1B2A),
+      tagBg: Color(0xFF15488A),
+      tagInk: Color(0xFFF6C445),
       dark: true,
     ),
   ];
@@ -272,9 +273,11 @@ class _PackageCardDeckState extends State<PackageCardDeck> {
                     width: 28,
                     height: 28,
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: Colors.white.withValues(alpha: 0.68),
                       shape: BoxShape.circle,
-                      border: Border.all(color: AppColors.borderSubtle),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.85),
+                      ),
                     ),
                     child: const Icon(
                       Icons.chevron_left_rounded,
@@ -312,9 +315,11 @@ class _PackageCardDeckState extends State<PackageCardDeck> {
                     width: 28,
                     height: 28,
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: Colors.white.withValues(alpha: 0.68),
                       shape: BoxShape.circle,
-                      border: Border.all(color: AppColors.borderSubtle),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.85),
+                      ),
                     ),
                     child: const Icon(
                       Icons.chevron_right_rounded,
@@ -354,25 +359,46 @@ class _DeckCardSurface extends StatelessWidget {
         ? package.cardSummary
         : package.description;
 
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 15, 16, 14),
-      decoration: BoxDecoration(
-        color: palette.bg,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: palette.border, width: isFront ? 1.4 : 1.0),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(
-              0xFF1F1D1A,
-            ).withValues(alpha: isFront ? 0.18 : 0.09),
-            blurRadius: isFront ? 22 : 10,
-            offset: Offset(0, isFront ? 10 : 4),
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(22),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(16, 15, 16, 14),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: palette.dark
+                  ? [
+                      palette.bg.withValues(alpha: isFront ? 0.88 : 0.76),
+                      AppColors.primary.withValues(alpha: isFront ? 0.82 : 0.70),
+                    ]
+                  : [
+                      Colors.white.withValues(alpha: isFront ? 0.74 : 0.56),
+                      palette.bg.withValues(alpha: isFront ? 0.56 : 0.42),
+                    ],
+            ),
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(
+              color: palette.dark
+                  ? Colors.white.withValues(alpha: 0.34)
+                  : Colors.white.withValues(alpha: isFront ? 0.88 : 0.65),
+              width: isFront ? 1.5 : 1.0,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.primary.withValues(
+                  alpha: isFront ? 0.18 : 0.09,
+                ),
+                blurRadius: isFront ? 24 : 12,
+                offset: Offset(0, isFront ? 10 : 4),
+              ),
+            ],
           ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -585,6 +611,8 @@ class _DeckCardSurface extends StatelessWidget {
             ),
           ),
         ],
+          ),
+        ),
       ),
     );
   }

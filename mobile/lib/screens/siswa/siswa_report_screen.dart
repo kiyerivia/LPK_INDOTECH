@@ -345,7 +345,7 @@ class _SiswaReportScreenState extends State<SiswaReportScreen> {
                           width: 38,
                           height: 38,
                           decoration: BoxDecoration(
-                            color: const Color(0xFF282320),
+                            color: const Color(0xFF0B2E5E),
                             borderRadius: BorderRadius.circular(11),
                           ),
                           child: const Icon(
@@ -442,7 +442,7 @@ class _SiswaReportScreenState extends State<SiswaReportScreen> {
                 'E-SERTIFIKAT PELATIHAN TEORI SIM',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: Color(0xFF946200),
+                  color: Color(0xFF0E3B75),
                   fontWeight: FontWeight.w900,
                   fontSize: 12,
                   letterSpacing: 0.8,

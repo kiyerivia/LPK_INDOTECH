@@ -136,14 +136,14 @@ class _NeonArchNavbarState extends State<NeonArchNavbar>
                           ),
                           boxShadow: [
                             BoxShadow(
-                              color: const Color(0xFF2B140E).withValues(alpha: 0.34),
-                              blurRadius: 12,
+                              color: AppColors.primaryDark.withValues(alpha: 0.36),
+                              blurRadius: 14,
                               offset: const Offset(0, 5),
                             ),
                             BoxShadow(
-                              color: const Color(0xFF000000).withValues(alpha: 0.14),
-                              blurRadius: 4,
-                              offset: const Offset(0, 2),
+                              color: AppColors.primaryGlow.withValues(alpha: 0.22),
+                              blurRadius: 8,
+                              offset: const Offset(0, -1),
                             ),
                           ],
                         ),
@@ -302,26 +302,33 @@ class _CurvedNotchBarPainter extends CustomPainter {
       ..quadraticBezierTo(0, top, cornerR, top)
       ..close();
 
-    // Layered Drop Shadow underneath the matte bar
+    // Layered Drop Shadow underneath the frosted police-navy glass bar
     canvas.drawShadow(
       path.shift(const Offset(0, 6)),
-      const Color(0xFF2B140E).withValues(alpha: 0.34),
+      const Color(0xFF071B38).withValues(alpha: 0.34),
       16,
       true,
     );
 
-    // Solid Matte Fill (Reddish-Yellow / Terracotta Doff — No Gradient)
+    // Frosted Police Blue Glass Fill
     final fillPaint = Paint()
-      ..color = AppColors.navBarBg
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          AppColors.navBarBg.withValues(alpha: 0.78),
+          AppColors.primaryDark.withValues(alpha: 0.88),
+        ],
+      ).createShader(Rect.fromLTWH(0, top, w, barHeight))
       ..style = PaintingStyle.fill;
 
     canvas.drawPath(path, fillPaint);
 
-    // Subtle Crisp Rim Edge
+    // Subtle Crisp Glass Rim Edge
     final borderPaint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.14)
+      ..color = Colors.white.withValues(alpha: 0.42)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.0;
+      ..strokeWidth = 1.25;
 
     canvas.drawPath(path, borderPaint);
   }

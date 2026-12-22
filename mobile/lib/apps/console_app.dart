@@ -152,8 +152,11 @@ class _ConsoleAppShellState extends State<ConsoleAppShell> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: Stack(
-        children: [
+      body: Container(
+        decoration: AppTheme.glassCanvasBackground(),
+        child: Stack(
+          children: [
+          AppTheme.policeGlassBackdropOrbs(),
           SafeArea(
             bottom: false,
             child: Column(
@@ -184,6 +187,7 @@ class _ConsoleAppShellState extends State<ConsoleAppShell> {
             ),
           ),
         ],
+        ),
       ),
     );
   }
@@ -225,18 +229,7 @@ class _ConsoleAppShellState extends State<ConsoleAppShell> {
             width: 40,
             height: 40,
             padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.borderSubtle),
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFF1F1D1A).withValues(alpha: 0.06),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
+            decoration: AppTheme.glassCard(radius: 12),
             child: Image.asset(
               'assets/logo.png',
               fit: BoxFit.contain,
@@ -279,11 +272,7 @@ class _ConsoleAppShellState extends State<ConsoleAppShell> {
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 2, 16, 6),
       padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: AppColors.backgroundAlt,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.borderSubtle),
-      ),
+      decoration: AppTheme.glassCard(radius: 12),
       child: Row(
         children: [
           Expanded(

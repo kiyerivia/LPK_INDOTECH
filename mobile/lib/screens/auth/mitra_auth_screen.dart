@@ -63,10 +63,10 @@ class _MitraAuthScreenState extends State<MitraAuthScreen> {
   final _simCtrl = TextEditingController();
   final _resetCtrl = TextEditingController();
 
-  static const Color _emeraldDeep = Color(0xFF047857);
-  static const Color _emerald = Color(0xFF059669);
-  static const Color _gold = Color(0xFFF59E0B);
-  static const Color _mintBorder = Color(0xFFA7F3D0);
+  static const Color _emeraldDeep = AppColors.primary;
+  static const Color _emerald = AppColors.primaryLight;
+  static const Color _gold = AppColors.primaryGlow;
+  static const Color _mintBorder = Color(0xFFB8CFE9);
 
   @override
   void initState() {
@@ -415,19 +415,10 @@ class _MitraAuthScreenState extends State<MitraAuthScreen> {
       body: Container(
         width: double.infinity,
         height: double.infinity,
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Color(0xFFECFDF5),
-              Color(0xFFF0FDFA),
-              Color(0xFFFEF9C3),
-            ],
-          ),
-        ),
+        decoration: AuthComponents.glassBackdropDecoration(),
         child: Stack(
           children: [
+            AppTheme.policeGlassBackdropOrbs(),
             Positioned(
               top: -90,
               left: -70,
@@ -437,7 +428,7 @@ class _MitraAuthScreenState extends State<MitraAuthScreen> {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   gradient: RadialGradient(
-                    colors: [_emerald.withValues(alpha: 0.22), Colors.transparent],
+                    colors: [_emerald.withValues(alpha: 0.26), Colors.transparent],
                   ),
                 ),
               ),
@@ -451,7 +442,7 @@ class _MitraAuthScreenState extends State<MitraAuthScreen> {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   gradient: RadialGradient(
-                    colors: [_gold.withValues(alpha: 0.28), Colors.transparent],
+                    colors: [_gold.withValues(alpha: 0.24), Colors.transparent],
                   ),
                 ),
               ),
@@ -463,18 +454,7 @@ class _MitraAuthScreenState extends State<MitraAuthScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 430),
-                    child: Container(
-                      padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.96),
-                        borderRadius: BorderRadius.circular(32),
-                        border: Border.all(color: Colors.white, width: 2),
-                        boxShadow: [
-                          const BoxShadow(color: Colors.white, offset: Offset(-6, -6), blurRadius: 18),
-                          BoxShadow(color: _emerald.withValues(alpha: 0.14), offset: const Offset(0, 14), blurRadius: 34),
-                          BoxShadow(color: _gold.withValues(alpha: 0.14), offset: const Offset(8, 10), blurRadius: 24),
-                        ],
-                      ),
+                    child: AuthComponents.glassAuthCard(
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [

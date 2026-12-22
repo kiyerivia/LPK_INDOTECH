@@ -393,7 +393,7 @@ class _SimTheoryFlowSheetState extends State<SimTheoryFlowSheet> {
                           width: 40,
                           height: 40,
                           decoration: BoxDecoration(
-                            color: const Color(0xFF282320),
+                            color: const Color(0xFF0B2E5E),
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: const Icon(
@@ -508,7 +508,7 @@ class _SimTheoryFlowSheetState extends State<SimTheoryFlowSheet> {
                   color: done
                       ? AppColors.emerald
                       : active
-                          ? const Color(0xFF282320)
+                          ? const Color(0xFF0B2E5E)
                           : AppColors.borderSubtle,
                 ),
                 alignment: Alignment.center,
@@ -553,7 +553,7 @@ class _SimTheoryFlowSheetState extends State<SimTheoryFlowSheet> {
           width: double.infinity,
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: const Color(0xFFFAF1DF),
+            color: const Color(0xFFE8F1FC),
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: AppColors.amber.withValues(alpha: 0.4)),
           ),
@@ -1046,7 +1046,7 @@ class _SimTheoryFlowSheetState extends State<SimTheoryFlowSheet> {
                 'E-SERTIFIKAT PELATIHAN TEORI SIM',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: Color(0xFF946200),
+                  color: Color(0xFF0E3B75),
                   fontSize: 12.5,
                   fontWeight: FontWeight.w900,
                   letterSpacing: 0.6,

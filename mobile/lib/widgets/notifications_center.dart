@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../models/app_models.dart';
 import '../theme/app_theme.dart';
@@ -21,24 +22,43 @@ class HeaderNotificationBell extends StatelessWidget {
     final hasAlert = unreadCount > 0;
     return GestureDetector(
       onTap: onTap,
-      child: Container(
-        key: bellKey,
-        width: 40,
-        height: 40,
-        decoration: BoxDecoration(
-          color: hasAlert ? accentColor.withValues(alpha: 0.1) : Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: hasAlert ? accentColor : AppColors.borderSubtle,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFF1F1D1A).withValues(alpha: 0.05),
-              blurRadius: 6,
-              offset: const Offset(0, 2),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+          child: Container(
+            key: bellKey,
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: hasAlert
+                    ? [
+                        Colors.white.withValues(alpha: 0.72),
+                        accentColor.withValues(alpha: 0.18),
+                      ]
+                    : [
+                        Colors.white.withValues(alpha: 0.68),
+                        Colors.white.withValues(alpha: 0.36),
+                      ],
+              ),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: hasAlert
+                    ? accentColor.withValues(alpha: 0.65)
+                    : Colors.white.withValues(alpha: 0.85),
+                width: 1.3,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.primary.withValues(alpha: 0.10),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
             ),
-          ],
-        ),
         child: Stack(
           clipBehavior: Clip.none,
           alignment: Alignment.center,
@@ -76,6 +96,8 @@ class HeaderNotificationBell extends StatelessWidget {
                 ),
               ),
           ],
+        ),
+          ),
         ),
       ),
     );

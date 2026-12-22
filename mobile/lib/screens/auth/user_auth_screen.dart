@@ -64,11 +64,10 @@ class _UserAuthScreenState extends State<UserAuthScreen> {
   final _emailOtpCtrl = TextEditingController();
   final _resetCtrl = TextEditingController();
 
-  static const Color _cijRed = Color(0xFFDC2626);
-  static const Color _cijRedBright = Color(0xFFEF4444);
-  static const Color _cijGold = Color(0xFFF59E0B);
-  static const Color _cijYellow = Color(0xFFFACC15);
-  static const Color _warmBorder = Color(0xFFE5C9B0);
+  static const Color _cijRed = AppColors.primary;
+  static const Color _cijRedBright = AppColors.primaryLight;
+  static const Color _cijGold = AppColors.primaryGlow;
+  static const Color _warmBorder = Color(0xFFB8CFE9);
 
   @override
   void initState() {
@@ -239,9 +238,12 @@ class _UserAuthScreenState extends State<UserAuthScreen> {
         _phoneVerified = true;
         _phoneOtpSent = false;
         _phoneSandboxCode = null;
-        _verifiedPhone = OtpService.normalizeIndonesianPhone(_phoneCtrl.text) ?? _phoneCtrl.text.trim();
+        _verifiedPhone =
+            OtpService.normalizeIndonesianPhone(_phoneCtrl.text) ??
+            _phoneCtrl.text.trim();
         _phoneOtpCtrl.clear();
-        _infoBanner = 'Nomor WhatsApp terverifikasi. Lanjutkan verifikasi email.';
+        _infoBanner =
+            'Nomor WhatsApp terverifikasi. Lanjutkan verifikasi email.';
       } else {
         _error = res.message;
       }
@@ -250,7 +252,10 @@ class _UserAuthScreenState extends State<UserAuthScreen> {
 
   Future<void> _handleSendEmailOtp() async {
     if (!_phoneVerified) {
-      setState(() => _error = 'Verifikasi OTP Nomor WhatsApp terlebih dahulu sebelum mengisi Email.');
+      setState(
+        () => _error =
+            'Verifikasi OTP Nomor WhatsApp terlebih dahulu sebelum mengisi Email.',
+      );
       return;
     }
     setState(() {
@@ -294,7 +299,8 @@ class _UserAuthScreenState extends State<UserAuthScreen> {
         _emailSandboxCode = null;
         _verifiedEmail = _regEmailCtrl.text.trim().toLowerCase();
         _emailOtpCtrl.clear();
-        _infoBanner = 'WhatsApp dan email terverifikasi. Silakan buat kata sandi.';
+        _infoBanner =
+            'WhatsApp dan email terverifikasi. Silakan buat kata sandi.';
       } else {
         _error = res.message;
       }
@@ -304,7 +310,8 @@ class _UserAuthScreenState extends State<UserAuthScreen> {
   Future<void> _handleRegister() async {
     if (!_phoneVerified || !_emailVerified) {
       setState(() {
-        _error = 'Verifikasi OTP Nomor WhatsApp dan OTP Email terlebih dahulu sebelum membuat akun.';
+        _error =
+            'Verifikasi OTP Nomor WhatsApp dan OTP Email terlebih dahulu sebelum membuat akun.';
       });
       return;
     }
@@ -354,7 +361,10 @@ class _UserAuthScreenState extends State<UserAuthScreen> {
       _error = null;
       _infoBanner = null;
     });
-    final res = await AuthService.resendVerificationEmail(email: email, flavor: AppFlavor.user);
+    final res = await AuthService.resendVerificationEmail(
+      email: email,
+      flavor: AppFlavor.user,
+    );
     if (!mounted) return;
     setState(() {
       _resending = false;
@@ -391,19 +401,10 @@ class _UserAuthScreenState extends State<UserAuthScreen> {
       body: Container(
         width: double.infinity,
         height: double.infinity,
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Color(0xFFFFF5F5),
-              Color(0xFFFFFBF0),
-              Color(0xFFFFF3C4),
-            ],
-          ),
-        ),
+        decoration: AuthComponents.glassBackdropDecoration(),
         child: Stack(
           children: [
+            AppTheme.policeGlassBackdropOrbs(),
             Positioned(
               top: -90,
               left: -80,
@@ -413,7 +414,10 @@ class _UserAuthScreenState extends State<UserAuthScreen> {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   gradient: RadialGradient(
-                    colors: [_cijRedBright.withValues(alpha: 0.22), Colors.transparent],
+                    colors: [
+                      _cijRedBright.withValues(alpha: 0.26),
+                      Colors.transparent,
+                    ],
                   ),
                 ),
               ),
@@ -427,7 +431,10 @@ class _UserAuthScreenState extends State<UserAuthScreen> {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   gradient: RadialGradient(
-                    colors: [_cijYellow.withValues(alpha: 0.36), Colors.transparent],
+                    colors: [
+                      _cijGold.withValues(alpha: 0.26),
+                      Colors.transparent,
+                    ],
                   ),
                 ),
               ),
@@ -436,25 +443,21 @@ class _UserAuthScreenState extends State<UserAuthScreen> {
               child: Center(
                 child: SingleChildScrollView(
                   physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 18,
+                  ),
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 420),
-                    child: Container(
-                      padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.96),
-                        borderRadius: BorderRadius.circular(32),
-                        border: Border.all(color: Colors.white, width: 2),
-                        boxShadow: [
-                          const BoxShadow(color: Colors.white, offset: Offset(-6, -6), blurRadius: 18),
-                          BoxShadow(color: _cijRed.withValues(alpha: 0.11), offset: const Offset(0, 14), blurRadius: 34),
-                          BoxShadow(color: _cijGold.withValues(alpha: 0.16), offset: const Offset(8, 10), blurRadius: 24),
-                        ],
-                      ),
+                    child: AuthComponents.glassAuthCard(
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          AuthComponents.logoBanner(width: 210, height: 128, fallbackColor: _cijRed),
+                          AuthComponents.logoBanner(
+                            width: 210,
+                            height: 128,
+                            fallbackColor: _cijRed,
+                          ),
                           const SizedBox(height: 4),
                           AuthComponents.appTitle('CIJ Driving'),
                           if (_mode == _UserAuthMode.register) ...[
@@ -462,18 +465,25 @@ class _UserAuthScreenState extends State<UserAuthScreen> {
                             const Text(
                               'Daftar Akun Baru',
                               textAlign: TextAlign.center,
-                              style: TextStyle(color: AuthComponents.textMuted, fontSize: 12.5, fontWeight: FontWeight.w500),
+                              style: TextStyle(
+                                color: AuthComponents.textMuted,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w500,
+                              ),
                             ),
                           ],
                           const SizedBox(height: 20),
 
                           if (_error != null) ...[
                             AuthComponents.errorBanner(_error!),
-                            if (_pendingEmail != null && _mode == _UserAuthMode.login) ...[
+                            if (_pendingEmail != null &&
+                                _mode == _UserAuthMode.login) ...[
                               Padding(
                                 padding: const EdgeInsets.only(bottom: 14),
                                 child: GestureDetector(
-                                  onTap: _resending ? null : _handleResendVerification,
+                                  onTap: _resending
+                                      ? null
+                                      : _handleResendVerification,
                                   child: Text(
                                     _resending
                                         ? 'Mengirim ulang tautan verifikasi...'
@@ -489,7 +499,11 @@ class _UserAuthScreenState extends State<UserAuthScreen> {
                               ),
                             ],
                           ],
-                          if (_infoBanner != null) AuthComponents.infoBanner(_infoBanner!, color: AppColors.emerald),
+                          if (_infoBanner != null)
+                            AuthComponents.infoBanner(
+                              _infoBanner!,
+                              color: AppColors.emerald,
+                            ),
 
                           AnimatedSwitcher(
                             duration: const Duration(milliseconds: 240),
@@ -498,8 +512,8 @@ class _UserAuthScreenState extends State<UserAuthScreen> {
                               child: _mode == _UserAuthMode.login
                                   ? _buildLoginForm()
                                   : _mode == _UserAuthMode.register
-                                      ? _buildRegisterForm()
-                                      : _buildForgotForm(),
+                                  ? _buildRegisterForm()
+                                  : _buildForgotForm(),
                             ),
                           ),
                           const SizedBox(height: 16),
@@ -526,8 +540,12 @@ class _UserAuthScreenState extends State<UserAuthScreen> {
   }
 
   Widget _buildLoginForm() {
-    final bioActive = _enrolledBiometric != null &&
-        AuthService.isRoleAllowedForFlavor(_enrolledBiometric!.role, AppFlavor.user);
+    final bioActive =
+        _enrolledBiometric != null &&
+        AuthService.isRoleAllowedForFlavor(
+          _enrolledBiometric!.role,
+          AppFlavor.user,
+        );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -558,11 +576,14 @@ class _UserAuthScreenState extends State<UserAuthScreen> {
           },
           suffix: IconButton(
             icon: Icon(
-              _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+              _obscurePassword
+                  ? Icons.visibility_off_outlined
+                  : Icons.visibility_outlined,
               color: AuthComponents.textMuted,
               size: 20,
             ),
-            onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+            onPressed: () =>
+                setState(() => _obscurePassword = !_obscurePassword),
           ),
         ),
         const SizedBox(height: 8),
@@ -732,11 +753,14 @@ class _UserAuthScreenState extends State<UserAuthScreen> {
           suffix: bothVerified
               ? IconButton(
                   icon: Icon(
-                    _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                    _obscurePassword
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
                     color: AuthComponents.textMuted,
                     size: 20,
                   ),
-                  onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                  onPressed: () =>
+                      setState(() => _obscurePassword = !_obscurePassword),
                 )
               : null,
         ),
@@ -761,7 +785,10 @@ class _UserAuthScreenState extends State<UserAuthScreen> {
                 children: [
                   TextSpan(
                     text: 'Masuk',
-                    style: TextStyle(color: _cijRed, fontWeight: FontWeight.w700),
+                    style: TextStyle(
+                      color: _cijRed,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ],
               ),
@@ -785,18 +812,30 @@ class _UserAuthScreenState extends State<UserAuthScreen> {
               color: AppColors.emerald.withValues(alpha: 0.12),
               border: Border.all(color: AppColors.emerald, width: 1.5),
             ),
-            child: const Icon(Icons.mark_email_read_rounded, color: AppColors.emerald, size: 28),
+            child: const Icon(
+              Icons.mark_email_read_rounded,
+              color: AppColors.emerald,
+              size: 28,
+            ),
           ),
           const SizedBox(height: 14),
           const Text(
             'Tautan Reset Terkirim',
-            style: TextStyle(color: AuthComponents.textMain, fontSize: 16, fontWeight: FontWeight.w800),
+            style: TextStyle(
+              color: AuthComponents.textMain,
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+            ),
           ),
           const SizedBox(height: 6),
           Text(
             'Instruksi pengaturan ulang kata sandi telah dikirim ke ${_resetCtrl.text.trim()}.',
             textAlign: TextAlign.center,
-            style: const TextStyle(color: AuthComponents.textMuted, fontSize: 12, height: 1.4),
+            style: const TextStyle(
+              color: AuthComponents.textMuted,
+              fontSize: 12,
+              height: 1.4,
+            ),
           ),
           const SizedBox(height: 20),
           AuthComponents.gradientButton(
@@ -816,12 +855,20 @@ class _UserAuthScreenState extends State<UserAuthScreen> {
       children: [
         const Text(
           'Lupa Kata Sandi',
-          style: TextStyle(color: AuthComponents.textMain, fontSize: 15, fontWeight: FontWeight.w800),
+          style: TextStyle(
+            color: AuthComponents.textMain,
+            fontSize: 15,
+            fontWeight: FontWeight.w800,
+          ),
         ),
         const SizedBox(height: 6),
         const Text(
           'Masukkan email atau nomor WhatsApp yang terdaftar untuk mengatur ulang kata sandi.',
-          style: TextStyle(color: AuthComponents.textMuted, fontSize: 12, height: 1.4),
+          style: TextStyle(
+            color: AuthComponents.textMuted,
+            fontSize: 12,
+            height: 1.4,
+          ),
         ),
         const SizedBox(height: 14),
         AuthComponents.fieldLabel('Email atau Nomor WhatsApp'),
@@ -847,7 +894,11 @@ class _UserAuthScreenState extends State<UserAuthScreen> {
             }),
             child: const Text(
               'Kembali ke Halaman Masuk',
-              style: TextStyle(color: _cijRed, fontSize: 12.5, fontWeight: FontWeight.w700),
+              style: TextStyle(
+                color: _cijRed,
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
         ),

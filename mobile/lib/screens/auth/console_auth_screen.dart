@@ -64,10 +64,10 @@ class _ConsoleAuthScreenState extends State<ConsoleAuthScreen> {
   final _emailOtpCtrl = TextEditingController();
   final _resetCtrl = TextEditingController();
 
-  static const Color _crimson = Color(0xFFB91C1C);
-  static const Color _indigo = Color(0xFF4338CA);
-  static const Color _indigoBright = Color(0xFF6366F1);
-  static const Color _indigoBorder = Color(0xFFC7D2FE);
+  static const Color _crimson = AppColors.primaryDark;
+  static const Color _indigo = AppColors.primary;
+  static const Color _indigoBright = AppColors.primaryLight;
+  static const Color _indigoBorder = Color(0xFFB8CFE9);
 
   @override
   void initState() {
@@ -420,19 +420,10 @@ class _ConsoleAuthScreenState extends State<ConsoleAuthScreen> {
       body: Container(
         width: double.infinity,
         height: double.infinity,
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Color(0xFFF5F3FF),
-              Color(0xFFEEF2FF),
-              Color(0xFFFFFBEB),
-            ],
-          ),
-        ),
+        decoration: AuthComponents.glassBackdropDecoration(),
         child: Stack(
           children: [
+            AppTheme.policeGlassBackdropOrbs(),
             Positioned(
               top: -100,
               left: -80,
@@ -442,7 +433,7 @@ class _ConsoleAuthScreenState extends State<ConsoleAuthScreen> {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   gradient: RadialGradient(
-                    colors: [_indigoBright.withValues(alpha: 0.22), Colors.transparent],
+                    colors: [_indigoBright.withValues(alpha: 0.26), Colors.transparent],
                   ),
                 ),
               ),
@@ -456,7 +447,7 @@ class _ConsoleAuthScreenState extends State<ConsoleAuthScreen> {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   gradient: RadialGradient(
-                    colors: [_crimson.withValues(alpha: 0.16), Colors.transparent],
+                    colors: [AppColors.primaryGlow.withValues(alpha: 0.24), Colors.transparent],
                   ),
                 ),
               ),
@@ -480,18 +471,7 @@ class _ConsoleAuthScreenState extends State<ConsoleAuthScreen> {
   }
 
   Widget _buildAuthCard() {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.96),
-        borderRadius: BorderRadius.circular(32),
-        border: Border.all(color: Colors.white, width: 2),
-        boxShadow: [
-          const BoxShadow(color: Colors.white, offset: Offset(-6, -6), blurRadius: 18),
-          BoxShadow(color: _indigo.withValues(alpha: 0.13), offset: const Offset(0, 14), blurRadius: 34),
-          BoxShadow(color: _crimson.withValues(alpha: 0.10), offset: const Offset(8, 10), blurRadius: 24),
-        ],
-      ),
+    return AuthComponents.glassAuthCard(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

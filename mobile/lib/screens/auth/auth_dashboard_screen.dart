@@ -4,6 +4,7 @@ import '../../models/app_models.dart';
 import '../../services/auth_service.dart';
 import '../../services/biometric_service.dart';
 import '../../theme/app_theme.dart';
+import 'auth_components.dart';
 
 enum _AuthView { login, register, forgot }
 
@@ -46,19 +47,20 @@ class _AuthDashboardScreenState extends State<AuthDashboardScreen> {
   final _phoneCtrl = TextEditingController();
   final _resetEmailCtrl = TextEditingController();
 
-  static const Color _cijRed = Color(0xFFDC2626);
-  static const Color _cijRedBright = Color(0xFFEF4444);
+  static const Color _cijRed = Color(0xFF0E3B75);
+  static const Color _cijRedBright = Color(0xFF1D6CE0);
   static const Color _cijGold = Color(0xFFF59E0B);
-  static const Color _cijYellow = Color(0xFFFACC15);
-  static const Color _surface = Color(0xFFFFFFFF);
-  static const Color _shadowWarm = Color(0xFFE5C9B0);
-  static const Color _textMain = Color(0xFF1F2937);
-  static const Color _textMuted = Color(0xFF6B7280);
+  static const Color _cijYellow = Color(0xFFF6C445);
+  static const Color _shadowWarm = Color(0xFFBFD4EE);
+  static const Color _textMain = Color(0xFF0D1B2A);
+  static const Color _textMuted = Color(0xFF647894);
 
   @override
   void initState() {
     super.initState();
-    _registerRole = widget.flavor == AppFlavor.mitra ? UserRole.mitra : UserRole.siswa;
+    _registerRole = widget.flavor == AppFlavor.mitra
+        ? UserRole.mitra
+        : UserRole.siswa;
     _loadBiometricStatus();
   }
 
@@ -194,8 +196,8 @@ class _AuthDashboardScreenState extends State<AuthDashboardScreen> {
     final roleToRegister = widget.flavor == AppFlavor.mitra
         ? UserRole.mitra
         : widget.flavor == AppFlavor.user
-            ? UserRole.siswa
-            : _registerRole;
+        ? UserRole.siswa
+        : _registerRole;
 
     final result = await AuthService.register(
       fullName: _nameCtrl.text,
@@ -232,7 +234,9 @@ class _AuthDashboardScreenState extends State<AuthDashboardScreen> {
   Future<void> _handleResetPassword() async {
     final target = _resetEmailCtrl.text.trim();
     if (target.isEmpty) {
-      setState(() => _feedbackError = 'Masukkan email atau nomor WhatsApp terdaftar.');
+      setState(
+        () => _feedbackError = 'Masukkan email atau nomor WhatsApp terdaftar.',
+      );
       return;
     }
 
@@ -263,19 +267,10 @@ class _AuthDashboardScreenState extends State<AuthDashboardScreen> {
       body: Container(
         width: double.infinity,
         height: double.infinity,
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Color(0xFFFFF5F5),
-              Color(0xFFFFFBF0),
-              Color(0xFFFFF3C4),
-            ],
-          ),
-        ),
+        decoration: AuthComponents.glassBackdropDecoration(),
         child: Stack(
           children: [
+            AppTheme.policeGlassBackdropOrbs(),
             Positioned(
               top: -90,
               left: -80,
@@ -285,7 +280,10 @@ class _AuthDashboardScreenState extends State<AuthDashboardScreen> {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   gradient: RadialGradient(
-                    colors: [_cijRedBright.withValues(alpha: 0.22), Colors.transparent],
+                    colors: [
+                      _cijRedBright.withValues(alpha: 0.26),
+                      Colors.transparent,
+                    ],
                   ),
                 ),
               ),
@@ -299,7 +297,10 @@ class _AuthDashboardScreenState extends State<AuthDashboardScreen> {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   gradient: RadialGradient(
-                    colors: [_cijYellow.withValues(alpha: 0.35), Colors.transparent],
+                    colors: [
+                      AppColors.primaryGlow.withValues(alpha: 0.24),
+                      Colors.transparent,
+                    ],
                   ),
                 ),
               ),
@@ -309,21 +310,14 @@ class _AuthDashboardScreenState extends State<AuthDashboardScreen> {
               child: Center(
                 child: SingleChildScrollView(
                   physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 18,
+                  ),
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 410),
-                    child: Container(
+                    child: AuthComponents.glassAuthCard(
                       padding: const EdgeInsets.fromLTRB(26, 28, 26, 26),
-                      decoration: BoxDecoration(
-                        color: _surface.withValues(alpha: 0.96),
-                        borderRadius: BorderRadius.circular(32),
-                        border: Border.all(color: Colors.white, width: 2),
-                        boxShadow: [
-                          const BoxShadow(color: Colors.white, offset: Offset(-6, -6), blurRadius: 18),
-                          BoxShadow(color: _cijRed.withValues(alpha: 0.10), offset: const Offset(0, 14), blurRadius: 34),
-                          BoxShadow(color: _cijGold.withValues(alpha: 0.16), offset: const Offset(8, 10), blurRadius: 24),
-                        ],
-                      ),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -333,7 +327,9 @@ class _AuthDashboardScreenState extends State<AuthDashboardScreen> {
                             margin: const EdgeInsets.only(bottom: 16),
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(10),
-                              gradient: const LinearGradient(colors: [_cijRed, _cijGold, _cijYellow]),
+                              gradient: const LinearGradient(
+                                colors: [_cijRed, _cijGold, _cijYellow],
+                              ),
                             ),
                           ),
 
@@ -342,11 +338,16 @@ class _AuthDashboardScreenState extends State<AuthDashboardScreen> {
                           if (widget.flavor != AppFlavor.portal) ...[
                             const SizedBox(height: 6),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 5,
+                              ),
                               decoration: BoxDecoration(
                                 color: _cijRed.withValues(alpha: 0.08),
                                 borderRadius: BorderRadius.circular(20),
-                                border: Border.all(color: _cijGold.withValues(alpha: 0.5)),
+                                border: Border.all(
+                                  color: _cijGold.withValues(alpha: 0.5),
+                                ),
                               ),
                               child: Text(
                                 _flavorBadgeLabel,
@@ -365,8 +366,8 @@ class _AuthDashboardScreenState extends State<AuthDashboardScreen> {
                             Text(
                               _view == _AuthView.register
                                   ? (widget.flavor == AppFlavor.mitra
-                                      ? 'Pendaftaran Mitra Driver / Instruktur'
-                                      : 'Pendaftaran Akun Konsumen / Siswa')
+                                        ? 'Pendaftaran Mitra Driver / Instruktur'
+                                        : 'Pendaftaran Akun Konsumen / Siswa')
                                   : 'Pemulihan Kata Sandi',
                               style: const TextStyle(
                                 color: _textMuted,
@@ -380,16 +381,25 @@ class _AuthDashboardScreenState extends State<AuthDashboardScreen> {
                           if (_feedbackError != null) ...[
                             Container(
                               width: double.infinity,
-                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 10,
+                              ),
                               margin: const EdgeInsets.only(bottom: 16),
                               decoration: BoxDecoration(
                                 color: _cijRed.withValues(alpha: 0.08),
                                 borderRadius: BorderRadius.circular(14),
-                                border: Border.all(color: _cijRed.withValues(alpha: 0.35)),
+                                border: Border.all(
+                                  color: _cijRed.withValues(alpha: 0.35),
+                                ),
                               ),
                               child: Row(
                                 children: [
-                                  const Icon(Icons.gpp_bad_rounded, color: _cijRed, size: 18),
+                                  const Icon(
+                                    Icons.gpp_bad_rounded,
+                                    color: _cijRed,
+                                    size: 18,
+                                  ),
                                   const SizedBox(width: 8),
                                   Expanded(
                                     child: Text(
@@ -410,16 +420,29 @@ class _AuthDashboardScreenState extends State<AuthDashboardScreen> {
                           if (_feedbackInfo != null) ...[
                             Container(
                               width: double.infinity,
-                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 10,
+                              ),
                               margin: const EdgeInsets.only(bottom: 16),
                               decoration: BoxDecoration(
-                                color: AppColors.emerald.withValues(alpha: 0.12),
+                                color: AppColors.emerald.withValues(
+                                  alpha: 0.12,
+                                ),
                                 borderRadius: BorderRadius.circular(14),
-                                border: Border.all(color: AppColors.emerald.withValues(alpha: 0.4)),
+                                border: Border.all(
+                                  color: AppColors.emerald.withValues(
+                                    alpha: 0.4,
+                                  ),
+                                ),
                               ),
                               child: Text(
                                 _feedbackInfo!,
-                                style: const TextStyle(color: AppColors.emerald, fontSize: 11.5, fontWeight: FontWeight.w600),
+                                style: const TextStyle(
+                                  color: AppColors.emerald,
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ),
                           ],
@@ -431,8 +454,8 @@ class _AuthDashboardScreenState extends State<AuthDashboardScreen> {
                               child: _view == _AuthView.login
                                   ? _buildLoginView()
                                   : _view == _AuthView.register
-                                      ? _buildRegisterView()
-                                      : _buildForgotView(),
+                                  ? _buildRegisterView()
+                                  : _buildForgotView(),
                             ),
                           ),
 
@@ -471,18 +494,19 @@ class _AuthDashboardScreenState extends State<AuthDashboardScreen> {
         width: 240,
         height: 154,
         fit: BoxFit.contain,
-        errorBuilder: (_, _, _) => const Icon(
-          Icons.directions_car_rounded,
-          size: 72,
-          color: _cijRed,
-        ),
+        errorBuilder: (_, _, _) =>
+            const Icon(Icons.directions_car_rounded, size: 72, color: _cijRed),
       ),
     );
   }
 
   Widget _buildLoginView() {
-    final bioActive = _enrolledBiometric != null &&
-        AuthService.isRoleAllowedForFlavor(_enrolledBiometric!.role, widget.flavor);
+    final bioActive =
+        _enrolledBiometric != null &&
+        AuthService.isRoleAllowedForFlavor(
+          _enrolledBiometric!.role,
+          widget.flavor,
+        );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -509,11 +533,14 @@ class _AuthDashboardScreenState extends State<AuthDashboardScreen> {
           },
           suffix: IconButton(
             icon: Icon(
-              _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+              _obscurePassword
+                  ? Icons.visibility_off_outlined
+                  : Icons.visibility_outlined,
               color: _textMuted,
               size: 20,
             ),
-            onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+            onPressed: () =>
+                setState(() => _obscurePassword = !_obscurePassword),
           ),
         ),
         const SizedBox(height: 24),
@@ -539,7 +566,10 @@ class _AuthDashboardScreenState extends State<AuthDashboardScreen> {
                 children: [
                   TextSpan(
                     text: 'Bantuan masuk / Lupa password.',
-                    style: TextStyle(color: _cijRed, fontWeight: FontWeight.w800),
+                    style: TextStyle(
+                      color: _cijRed,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ],
               ),
@@ -564,9 +594,14 @@ class _AuthDashboardScreenState extends State<AuthDashboardScreen> {
                       width: 2.4,
                     ),
                     boxShadow: [
-                      const BoxShadow(color: Colors.white, offset: Offset(-4, -4), blurRadius: 10),
+                      const BoxShadow(
+                        color: Colors.white,
+                        offset: Offset(-4, -4),
+                        blurRadius: 10,
+                      ),
                       BoxShadow(
-                        color: (bioActive ? AppColors.emerald : _cijRed).withValues(alpha: 0.22),
+                        color: (bioActive ? AppColors.emerald : _cijRed)
+                            .withValues(alpha: 0.22),
                         offset: const Offset(4, 6),
                         blurRadius: 14,
                       ),
@@ -610,7 +645,10 @@ class _AuthDashboardScreenState extends State<AuthDashboardScreen> {
                   children: [
                     TextSpan(
                       text: 'Daftar sekarang',
-                      style: TextStyle(color: _cijRed, fontWeight: FontWeight.w800),
+                      style: TextStyle(
+                        color: _cijRed,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ],
                 ),
@@ -623,7 +661,11 @@ class _AuthDashboardScreenState extends State<AuthDashboardScreen> {
             child: Text(
               'Akses khusus internal INDOTECH Master & Super Admin LPK',
               textAlign: TextAlign.center,
-              style: TextStyle(color: _textMuted, fontSize: 10.5, fontStyle: FontStyle.italic),
+              style: TextStyle(
+                color: _textMuted,
+                fontSize: 10.5,
+                fontStyle: FontStyle.italic,
+              ),
             ),
           ),
         ],
@@ -642,7 +684,11 @@ class _AuthDashboardScreenState extends State<AuthDashboardScreen> {
             children: [
               _registerRoleChip(UserRole.siswa, 'Siswa', Icons.school_rounded),
               const SizedBox(width: 12),
-              _registerRoleChip(UserRole.mitra, 'Mitra Driver', Icons.local_taxi_rounded),
+              _registerRoleChip(
+                UserRole.mitra,
+                'Mitra Driver',
+                Icons.local_taxi_rounded,
+              ),
             ],
           ),
           const SizedBox(height: 14),
@@ -686,11 +732,14 @@ class _AuthDashboardScreenState extends State<AuthDashboardScreen> {
           prefixIcon: Icons.lock_outline_rounded,
           suffix: IconButton(
             icon: Icon(
-              _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+              _obscurePassword
+                  ? Icons.visibility_off_outlined
+                  : Icons.visibility_outlined,
               color: _textMuted,
               size: 20,
             ),
-            onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+            onPressed: () =>
+                setState(() => _obscurePassword = !_obscurePassword),
           ),
         ),
         const SizedBox(height: 22),
@@ -714,7 +763,10 @@ class _AuthDashboardScreenState extends State<AuthDashboardScreen> {
                 children: [
                   TextSpan(
                     text: 'Masuk di sini',
-                    style: TextStyle(color: _cijRed, fontWeight: FontWeight.w800),
+                    style: TextStyle(
+                      color: _cijRed,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ],
               ),
@@ -733,15 +785,21 @@ class _AuthDashboardScreenState extends State<AuthDashboardScreen> {
         child: Container(
           height: 42,
           decoration: BoxDecoration(
-            gradient: active ? const LinearGradient(colors: [_cijRed, _cijGold]) : null,
+            gradient: active
+                ? const LinearGradient(colors: [_cijRed, _cijGold])
+                : null,
             color: active ? null : Colors.white,
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
-              color: active ? Colors.transparent : _shadowWarm.withValues(alpha: 0.7),
+              color: active
+                  ? Colors.transparent
+                  : _shadowWarm.withValues(alpha: 0.7),
             ),
             boxShadow: [
               BoxShadow(
-                color: (active ? _cijRed : _shadowWarm).withValues(alpha: active ? 0.28 : 0.35),
+                color: (active ? _cijRed : _shadowWarm).withValues(
+                  alpha: active ? 0.28 : 0.35,
+                ),
                 offset: const Offset(0, 4),
                 blurRadius: 10,
               ),
@@ -780,18 +838,30 @@ class _AuthDashboardScreenState extends State<AuthDashboardScreen> {
               color: AppColors.emerald.withValues(alpha: 0.14),
               border: Border.all(color: AppColors.emerald, width: 2),
             ),
-            child: const Icon(Icons.mark_email_read_rounded, color: AppColors.emerald, size: 34),
+            child: const Icon(
+              Icons.mark_email_read_rounded,
+              color: AppColors.emerald,
+              size: 34,
+            ),
           ),
           const SizedBox(height: 16),
           const Text(
             'Tautan Reset Terkirim!',
-            style: TextStyle(color: _textMain, fontSize: 17, fontWeight: FontWeight.w800),
+            style: TextStyle(
+              color: _textMain,
+              fontSize: 17,
+              fontWeight: FontWeight.w800,
+            ),
           ),
           const SizedBox(height: 6),
           Text(
             'Instruksi pemulihan kata sandi telah dikirim ke ${_resetEmailCtrl.text.trim()}.',
             textAlign: TextAlign.center,
-            style: const TextStyle(color: _textMuted, fontSize: 12, height: 1.45),
+            style: const TextStyle(
+              color: _textMuted,
+              fontSize: 12,
+              height: 1.45,
+            ),
           ),
           const SizedBox(height: 22),
           _buildActionButton(
@@ -844,7 +914,10 @@ class _AuthDashboardScreenState extends State<AuthDashboardScreen> {
                 children: [
                   TextSpan(
                     text: 'Kembali ke Masuk',
-                    style: TextStyle(color: _cijRed, fontWeight: FontWeight.w800),
+                    style: TextStyle(
+                      color: _cijRed,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ],
               ),
@@ -860,7 +933,11 @@ class _AuthDashboardScreenState extends State<AuthDashboardScreen> {
       padding: const EdgeInsets.only(left: 8),
       child: Text(
         text,
-        style: const TextStyle(color: _textMain, fontSize: 11.5, fontWeight: FontWeight.w700),
+        style: const TextStyle(
+          color: _textMain,
+          fontSize: 11.5,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     );
   }
@@ -882,19 +959,33 @@ class _AuthDashboardScreenState extends State<AuthDashboardScreen> {
         obscureText: obscure,
         keyboardType: keyboardType,
         onSubmitted: onSubmitted,
-        style: const TextStyle(color: _textMain, fontSize: 14, fontWeight: FontWeight.w600),
+        style: const TextStyle(
+          color: _textMain,
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+        ),
         cursorColor: _cijRed,
         decoration: InputDecoration(
           filled: false,
           hintText: hint,
-          hintStyle: TextStyle(color: _textMuted.withValues(alpha: 0.7), fontSize: 13),
+          hintStyle: TextStyle(
+            color: _textMuted.withValues(alpha: 0.7),
+            fontSize: 13,
+          ),
           prefixIcon: prefixIcon != null
-              ? Icon(prefixIcon, color: _cijRed.withValues(alpha: 0.75), size: 19)
+              ? Icon(
+                  prefixIcon,
+                  color: _cijRed.withValues(alpha: 0.75),
+                  size: 19,
+                )
               : null,
           border: InputBorder.none,
           enabledBorder: InputBorder.none,
           focusedBorder: InputBorder.none,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 18,
+            vertical: 14,
+          ),
           suffixIcon: suffix,
         ),
       ),
@@ -916,8 +1007,16 @@ class _AuthDashboardScreenState extends State<AuthDashboardScreen> {
           ),
           borderRadius: BorderRadius.circular(27),
           boxShadow: [
-            BoxShadow(color: _cijRed.withValues(alpha: 0.32), offset: const Offset(0, 8), blurRadius: 18),
-            BoxShadow(color: _cijYellow.withValues(alpha: 0.28), offset: const Offset(4, 2), blurRadius: 14),
+            BoxShadow(
+              color: _cijRed.withValues(alpha: 0.32),
+              offset: const Offset(0, 8),
+              blurRadius: 18,
+            ),
+            BoxShadow(
+              color: _cijYellow.withValues(alpha: 0.28),
+              offset: const Offset(4, 2),
+              blurRadius: 14,
+            ),
           ],
         ),
         child: Text(
@@ -990,7 +1089,10 @@ class _BrightInnerShadowPainter extends CustomPainter {
       ..strokeWidth = 6
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4);
     canvas.drawRRect(
-      RRect.fromRectAndRadius(rect.shift(const Offset(2, 3)), Radius.circular(radius)),
+      RRect.fromRectAndRadius(
+        rect.shift(const Offset(2, 3)),
+        Radius.circular(radius),
+      ),
       warmShadow,
     );
 
@@ -1000,7 +1102,10 @@ class _BrightInnerShadowPainter extends CustomPainter {
       ..strokeWidth = 4
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3);
     canvas.drawRRect(
-      RRect.fromRectAndRadius(rect.shift(const Offset(-2, -2)), Radius.circular(radius)),
+      RRect.fromRectAndRadius(
+        rect.shift(const Offset(-2, -2)),
+        Radius.circular(radius),
+      ),
       lightPaint,
     );
 

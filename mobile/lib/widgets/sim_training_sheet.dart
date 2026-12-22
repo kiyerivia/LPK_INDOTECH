@@ -114,7 +114,7 @@ class SimTrainingSheet extends StatelessWidget {
                         width: 42,
                         height: 42,
                         decoration: BoxDecoration(
-                          color: const Color(0xFF282320),
+                          color: const Color(0xFF0B2E5E),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: const Icon(
@@ -201,13 +201,13 @@ class SimTrainingSheet extends StatelessWidget {
                                 width: 38,
                                 height: 38,
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFFAF1DF),
+                                  color: const Color(0xFFE8F1FC),
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: Icon(
                                   _iconForPackage(pkg.id),
                                   size: 20,
-                                  color: const Color(0xFF282320),
+                                  color: const Color(0xFF0B2E5E),
                                 ),
                               ),
                               const SizedBox(width: 12),
@@ -244,7 +244,7 @@ class SimTrainingSheet extends StatelessWidget {
                                             child: const Text(
                                               'Populer',
                                               style: TextStyle(
-                                                color: Color(0xFF946200),
+                                                color: Color(0xFF0E3B75),
                                                 fontSize: 9.5,
                                                 fontWeight: FontWeight.w800,
                                               ),
@@ -379,9 +379,9 @@ class _SimDetailPopupDialog extends StatelessWidget {
             key: ValueKey('sim-detail-${package.id}'),
             margin: const EdgeInsets.symmetric(horizontal: 18),
             decoration: BoxDecoration(
-              color: const Color(0xFF282320),
+              color: const Color(0xFF0B2E5E),
               borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: const Color(0xFF423B36), width: 1.4),
+              border: Border.all(color: const Color(0xFF2B6CB0), width: 1.4),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: 0.28),
@@ -402,7 +402,7 @@ class _SimDetailPopupDialog extends StatelessWidget {
                         width: 40,
                         height: 40,
                         decoration: BoxDecoration(
-                          color: const Color(0xFF3A332F),
+                          color: const Color(0xFF16529E),
                           borderRadius: BorderRadius.circular(11),
                         ),
                         child: Icon(
@@ -419,7 +419,7 @@ class _SimDetailPopupDialog extends StatelessWidget {
                             Text(
                               package.name,
                               style: const TextStyle(
-                                color: Color(0xFFFAF6F0),
+                                color: Color(0xFFF8FBFF),
                                 fontSize: 18,
                                 fontWeight: FontWeight.w900,
                               ),
@@ -427,7 +427,7 @@ class _SimDetailPopupDialog extends StatelessWidget {
                             Text(
                               package.transmissionTag,
                               style: const TextStyle(
-                                color: Color(0xFFC2B9B0),
+                                color: Color(0xFFBDD4F2),
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -440,7 +440,7 @@ class _SimDetailPopupDialog extends StatelessWidget {
                         onPressed: () => Navigator.of(context).pop(),
                         icon: const Icon(
                           Icons.close_rounded,
-                          color: Color(0xFFC2B9B0),
+                          color: Color(0xFFBDD4F2),
                           size: 22,
                         ),
                       ),
@@ -463,7 +463,7 @@ class _SimDetailPopupDialog extends StatelessWidget {
                             Text(
                               formatRupiah(package.price),
                               style: const TextStyle(
-                                color: Color(0xFFFAF6F0),
+                                color: Color(0xFFF8FBFF),
                                 fontSize: 22,
                                 fontWeight: FontWeight.w900,
                               ),
@@ -474,7 +474,7 @@ class _SimDetailPopupDialog extends StatelessWidget {
                                 vertical: 4,
                               ),
                               decoration: BoxDecoration(
-                                color: const Color(0xFF3A332F),
+                                color: const Color(0xFF16529E),
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Text(
@@ -524,7 +524,7 @@ class _SimDetailPopupDialog extends StatelessWidget {
                                     f,
                                     softWrap: true,
                                     style: const TextStyle(
-                                      color: Color(0xFFFAF6F0),
+                                      color: Color(0xFFF8FBFF),
                                       fontSize: 12,
                                       fontWeight: FontWeight.w600,
                                       height: 1.35,
@@ -547,7 +547,7 @@ class _SimDetailPopupDialog extends StatelessWidget {
                             requirementNote,
                             softWrap: true,
                             style: const TextStyle(
-                              color: Color(0xFFC2B9B0),
+                              color: Color(0xFFBDD4F2),
                               fontSize: 11,
                               height: 1.4,
                             ),
@@ -569,7 +569,7 @@ class _SimDetailPopupDialog extends StatelessWidget {
                           onPressed: () => Navigator.of(context).pop(),
                           style: OutlinedButton.styleFrom(
                             foregroundColor: const Color(0xFFE6DFD5),
-                            side: const BorderSide(color: Color(0xFF423B36)),
+                            side: const BorderSide(color: Color(0xFF2B6CB0)),
                             padding: const EdgeInsets.symmetric(vertical: 13),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(13),
