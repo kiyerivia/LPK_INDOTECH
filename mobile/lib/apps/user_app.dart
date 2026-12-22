@@ -226,20 +226,34 @@ class _UserAppShellState extends State<UserAppShell> {
           ),
           const SizedBox(width: 10),
           const Expanded(
+            flex: 5,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'CIJ Driving',
-                  style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w800, fontSize: 15.5),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w800, fontSize: 15),
                 ),
                 Text(
                   'Kursus Mengemudi',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: AppColors.textMuted, fontSize: 11, fontWeight: FontWeight.w500),
+                  style: TextStyle(color: AppColors.textMuted, fontSize: 10.5, fontWeight: FontWeight.w500),
                 ),
               ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Flexible(
+            flex: 5,
+            child: HeaderProfileChip(
+              chipKey: const ValueKey('user-header-profile'),
+              name: _appState.userName.isNotEmpty ? _appState.userName : 'Siswa',
+              roleLabel: 'Profil Siswa',
+              accentColor: AppColors.primary,
+              onTap: () => setState(() => _tab = 4),
             ),
           ),
           const SizedBox(width: 8),

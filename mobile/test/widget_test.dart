@@ -125,6 +125,19 @@ void main() {
         findsOneWidget,
       );
 
+      // Header menampilkan Profil Siswa + banner selamat datang futuristik di atas Pilihan Paket
+      expect(find.byKey(const ValueKey('user-header-profile')), findsOneWidget);
+      expect(find.text('Profil Siswa'), findsOneWidget);
+      expect(find.byKey(const ValueKey('siswa-welcome-banner')), findsOneWidget);
+      expect(find.text('CIJ DRIVE • NUSANTARA'), findsNothing);
+      expect(
+        find.text(
+          'Selamat datang di Platform\nPembelajaran mengemudi dan pelatihan SIM',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Kami hadir di seluruh Indonesia.'), findsOneWidget);
+
       // Pilihan Paket berada di posisi teratas, banner merah dihapus, Instruktur Terdekat di bawahnya
       expect(find.text('Belajar Mengemudi di Dekat Anda'), findsNothing);
       expect(find.text('Cari Instruktur'), findsNothing);
@@ -265,7 +278,7 @@ void main() {
 
       await tester.tap(find.text('Profil'));
       await tester.pumpAndSettle();
-      expect(find.text('Rivia Putri'), findsOneWidget);
+      expect(find.text('Rivia Putri'), findsWidgets);
       await tester.tap(find.text('Edit Profil Siswa'));
       await tester.pumpAndSettle();
       final editFields = find.byType(TextField);
@@ -273,7 +286,7 @@ void main() {
       await tester.ensureVisible(find.text('Simpan Perubahan Profil'));
       await tester.tap(find.text('Simpan Perubahan Profil'));
       await tester.pumpAndSettle();
-      expect(find.text('Rivia Beta'), findsOneWidget);
+      expect(find.text('Rivia Beta'), findsWidgets);
     },
   );
 
@@ -307,6 +320,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Offline'), findsOneWidget);
     expect(find.text('Rp 0'), findsOneWidget);
+    expect(find.byKey(const ValueKey('mitra-header-profile')), findsOneWidget);
+    expect(find.text('Profil Pelatih'), findsOneWidget);
     // Pojok kanan atas hanya lonceng notifikasi (tanpa tombol akun)
     expect(find.byIcon(Icons.logout_rounded), findsNothing);
     expect(find.byKey(const ValueKey('mitra-header-bell')), findsOneWidget);
@@ -362,7 +377,9 @@ void main() {
     await tester.tap(find.text('Masuk'));
     await tester.pumpAndSettle();
     expect(find.text('MASTER INDOTECH HQ'), findsOneWidget);
-    // Pojok kanan atas hanya lonceng notifikasi di Master/Admin (tanpa tombol akun)
+    // Header menampilkan Profil Master & lonceng notifikasi (tanpa tombol logout)
+    expect(find.byKey(const ValueKey('console-header-profile')), findsOneWidget);
+    expect(find.text('Profil Master'), findsOneWidget);
     expect(find.byIcon(Icons.logout_rounded), findsNothing);
     expect(find.byKey(const ValueKey('console-header-bell')), findsOneWidget);
 
@@ -392,6 +409,7 @@ void main() {
     await tester.tap(find.text('Masuk'));
     await tester.pumpAndSettle();
     expect(find.text('Verif LPK'), findsNothing);
+    expect(find.text('Profil LPK'), findsOneWidget);
     expect(find.text('Rp 0'), findsWidgets);
 
     await tester.tap(find.text('Atur').last);

@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../models/app_models.dart';
 import '../services/web_platform_stub.dart'
@@ -352,15 +352,18 @@ class _MitraAppShellState extends State<MitraAppShell> {
           ),
           const SizedBox(width: 10),
           const Expanded(
+            flex: 5,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'CIJ Mitra',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: AppColors.textPrimary,
                     fontWeight: FontWeight.w800,
-                    fontSize: 15.5,
+                    fontSize: 15,
                   ),
                 ),
                 Text(
@@ -369,11 +372,24 @@ class _MitraAppShellState extends State<MitraAppShell> {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: AppColors.textMuted,
-                    fontSize: 11,
+                    fontSize: 10.5,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
               ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Flexible(
+            flex: 5,
+            child: HeaderProfileChip(
+              chipKey: const ValueKey('mitra-header-profile'),
+              name: _appState.userName.isNotEmpty
+                  ? _appState.userName
+                  : 'Instruktur',
+              roleLabel: 'Profil Pelatih',
+              accentColor: AppColors.primary,
+              onTap: () => setState(() => _tab = 3),
             ),
           ),
           const SizedBox(width: 8),
