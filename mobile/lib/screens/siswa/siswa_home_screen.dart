@@ -129,25 +129,25 @@ class _SiswaHomeScreenState extends State<SiswaHomeScreen> {
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 16, 16, 15),
                       child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const SizedBox(
+                          SizedBox(
                             width: double.infinity,
                             child: Text(
-                              'Selamat datang di Platform\nPembelajaran mengemudi dan pelatihan SIM',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
+                              'Hallo ${appState.userName.trim().isNotEmpty ? appState.userName.trim() : 'Siswa'}, Selamat datang di platform pembelajaran dan pelatihan SIM',
+                              textAlign: TextAlign.left,
+                              style: const TextStyle(
                                 color: Colors.white,
-                                fontSize: 16.5,
+                                fontSize: 16,
                                 fontWeight: FontWeight.w800,
-                                height: 1.32,
-                                letterSpacing: 0.15,
+                                height: 1.35,
+                                letterSpacing: 0.1,
                               ),
                             ),
                           ),
                           const SizedBox(height: 10),
                           Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
+                            mainAxisAlignment: MainAxisAlignment.start,
                             children: [
                               Flexible(
                                 child: Container(

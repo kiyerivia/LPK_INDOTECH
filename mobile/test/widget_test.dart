@@ -132,7 +132,7 @@ void main() {
       expect(find.text('CIJ DRIVE • NUSANTARA'), findsNothing);
       expect(
         find.text(
-          'Selamat datang di Platform\nPembelajaran mengemudi dan pelatihan SIM',
+          'Hallo Rivia Putri, Selamat datang di platform pembelajaran dan pelatihan SIM',
         ),
         findsOneWidget,
       );
