@@ -125,9 +125,8 @@ void main() {
         findsOneWidget,
       );
 
-      // Header menampilkan Profil Siswa + banner selamat datang futuristik di atas Pilihan Paket
-      expect(find.byKey(const ValueKey('user-header-profile')), findsOneWidget);
-      expect(find.text('Profil Siswa'), findsOneWidget);
+      // Banner selamat datang di atas Pilihan Paket (tanpa kolom profil di header)
+      expect(find.byKey(const ValueKey('user-header-profile')), findsNothing);
       expect(find.byKey(const ValueKey('siswa-welcome-banner')), findsOneWidget);
       expect(find.text('CIJ DRIVE • NUSANTARA'), findsNothing);
       expect(
@@ -320,9 +319,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Offline'), findsOneWidget);
     expect(find.text('Rp 0'), findsOneWidget);
-    expect(find.byKey(const ValueKey('mitra-header-profile')), findsOneWidget);
-    expect(find.text('Profil Pelatih'), findsOneWidget);
-    // Pojok kanan atas hanya lonceng notifikasi (tanpa tombol akun)
+    expect(find.byKey(const ValueKey('mitra-header-profile')), findsNothing);
+    // Pojok kanan atas hanya lonceng notifikasi (tanpa tombol akun/profil)
     expect(find.byIcon(Icons.logout_rounded), findsNothing);
     expect(find.byKey(const ValueKey('mitra-header-bell')), findsOneWidget);
 
@@ -377,9 +375,8 @@ void main() {
     await tester.tap(find.text('Masuk'));
     await tester.pumpAndSettle();
     expect(find.text('MASTER INDOTECH HQ'), findsOneWidget);
-    // Header menampilkan Profil Master & lonceng notifikasi (tanpa tombol logout)
-    expect(find.byKey(const ValueKey('console-header-profile')), findsOneWidget);
-    expect(find.text('Profil Master'), findsOneWidget);
+    // Pojok kanan atas hanya lonceng notifikasi di Master/Admin (tanpa tombol akun/profil)
+    expect(find.byKey(const ValueKey('console-header-profile')), findsNothing);
     expect(find.byIcon(Icons.logout_rounded), findsNothing);
     expect(find.byKey(const ValueKey('console-header-bell')), findsOneWidget);
 
@@ -409,7 +406,7 @@ void main() {
     await tester.tap(find.text('Masuk'));
     await tester.pumpAndSettle();
     expect(find.text('Verif LPK'), findsNothing);
-    expect(find.text('Profil LPK'), findsOneWidget);
+    expect(find.byKey(const ValueKey('console-header-profile')), findsNothing);
     expect(find.text('Rp 0'), findsWidgets);
 
     await tester.tap(find.text('Atur').last);

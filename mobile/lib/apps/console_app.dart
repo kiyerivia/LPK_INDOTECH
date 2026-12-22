@@ -245,15 +245,12 @@ class _ConsoleAppShellState extends State<ConsoleAppShell> {
           ),
           const SizedBox(width: 10),
           Expanded(
-            flex: 5,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   showMasterTabs ? 'CIJ Master' : 'LPK Admin',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w800, fontSize: 15),
+                  style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w800, fontSize: 15.5),
                 ),
                 Text(
                   showMasterTabs
@@ -261,22 +258,9 @@ class _ConsoleAppShellState extends State<ConsoleAppShell> {
                       : 'LPK Citra Indotech Jaya',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: AppColors.textMuted, fontSize: 10.5, fontWeight: FontWeight.w500),
+                  style: const TextStyle(color: AppColors.textMuted, fontSize: 11, fontWeight: FontWeight.w500),
                 ),
               ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          Flexible(
-            flex: 5,
-            child: HeaderProfileChip(
-              chipKey: const ValueKey('console-header-profile'),
-              name: _appState.userName.isNotEmpty
-                  ? _appState.userName
-                  : (showMasterTabs ? 'Master Indotech' : 'Admin LPK'),
-              roleLabel: showMasterTabs ? 'Profil Master' : 'Profil LPK',
-              accentColor: accent,
-              onTap: () => setState(() => _tab = 3),
             ),
           ),
           const SizedBox(width: 8),
